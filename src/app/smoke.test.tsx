@@ -1,0 +1,53 @@
+import { Suspense, lazy } from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
+import { db } from '../db/db';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+
+vi.mock('../features/pwa/pwa', () => ({ initPWA: () => {} }));
+
+const Lazy = lazy(() => import('./App'));
+const App = () => <Suspense fallback={null}><Lazy /></Suspense>;
+
+beforeEach(async () => {
+  cleanup();
+  await db.delete(); await db.open();
+  history.replaceState(null, '', '/');
+  (window as unknown as { matchMedia: unknown }).matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+});
+
+describe('smoke', { timeout: 30000 }, () => {
+  it('first run shows 3-step tour that can be skipped, then never again', async () => {
+    const { unmount } = render(<App />);
+    expect(await screen.findByRole('dialog', { name: 'Welcome' }, { timeout: 8000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Next'));
+    fireEvent.click(screen.getByText('Next'));
+    expect(screen.getByText('Get started')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Skip'));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Welcome' })).toBeNull());
+    expect((await db.settings.get('tourSeen'))?.value).toBe(true);
+    unmount();
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Main' }, { timeout: 8000 });
+    expect(screen.queryByRole('dialog', { name: 'Welcome' })).toBeNull();
+  });
+
+  it('navigates between main tabs and areas', async () => {
+    await db.settings.put({ key: 'tourSeen', value: true });
+    render(<App />);
+    fireEvent.click(await screen.findByText('Today', {}, { timeout: 8000 }));
+    await waitFor(() => expect(location.pathname).toBe('/today'));
+    fireEvent.click(screen.getByLabelText('Areas'));
+    expect(await screen.findByText('Money', {}, { timeout: 8000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Money'));
+    expect(await screen.findByRole('heading', { name: /money/i }, { timeout: 8000 })).toBeInTheDocument();
+  });
+
+  it('error boundary shows fallback instead of blank screen', () => {
+    const Bomb = () => { throw new Error('boom'); };
+    const spy = console.error; console.error = () => {};
+    render(<ErrorBoundary><Bomb /></ErrorBoundary>);
+    console.error = spy;
+    expect(screen.getByRole('alert')).toHaveTextContent('Your notes are safe');
+  });
+});

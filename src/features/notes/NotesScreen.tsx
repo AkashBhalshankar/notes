@@ -1,0 +1,254 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
+import { db } from '../../db/db';
+import {
+  bulkUpdate, createNote, deleteForever, emptyTrash, moveToTrash, restoreFromTrash, saveOrder, setArchived,
+} from '../../db/queries';
+import type { Note } from '../../db/types';
+import { Chip, COLORS, EmptyState, IconButton } from '../../components/ui';
+import { useUI } from '../../app/store';
+import { haptic } from '../../lib/haptics';
+import { allTags, filterNotes, groupPinned, type SortKey, type View } from './filter';
+import { NoteGrid } from './NoteGrid';
+import { NoteCard } from './NoteCard';
+
+const SORTS: [SortKey, string][] = [['manual', 'Manual'], ['edited', 'Last edited'], ['created', 'Created'], ['color', 'Color'], ['az', 'A to Z']];
+const EMPTY: Record<View, [string, string, string]> = {
+  notes: ['📝', 'Nothing here yet', 'Tap + to write your first note.'],
+  archive: ['🗄', 'Archive is empty', 'Swipe a note sideways to archive it.'],
+  trash: ['🗑', 'Trash is empty', 'Deleted notes stay here for 30 days.'],
+};
+
+export function NotesScreen({ view }: { view: View }) {
+  const ui = useUI();
+  const all = useLiveQuery(() => db.notes.toArray(), []);
+  const notebooks = useLiveQuery(() => db.notebooks.orderBy('order').toArray(), []) ?? [];
+  const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
+  const [tray, setTray] = useState<'color' | 'notebook' | null>(null);
+
+  const notes = useMemo(
+    () => filterNotes(all ?? [], { view, query: ui.query, tag: ui.tag, notebookId: ui.notebookId, sort: ui.sort }),
+    [all, view, ui.query, ui.tag, ui.notebookId, ui.sort],
+  );
+  const tags = useMemo(() => allTags(all ?? []), [all]);
+  const home = useMemo(
+    () => (all ?? []).filter((n) => n.home && !n.archived && n.deletedAt === undefined).sort((a, b) => a.order - b.order),
+    [all],
+  );
+  const { pinned, others } = useMemo(
+    () => (view === 'notes' ? groupPinned(notes) : { pinned: [], others: notes }),
+    [notes, view],
+  );
+  const canReorder = view === 'notes' && ui.sort === 'manual' && !ui.query;
+  const filtering = !!(ui.query || ui.tag || ui.notebookId);
+
+  // Clear selection and menus when switching screens.
+  const clearSelection = useUI((s) => s.clearSelection);
+  useEffect(() => { clearSelection(); setMenu(null); setTray(null); }, [view, clearSelection]);
+
+  const open = (n: Note) => {
+    if (view === 'trash') return;
+    ui.openEditor(n.id);
+  };
+
+  const undoable = (msg: string, ids: string[], redo: () => Promise<void>, undo: () => Promise<void>) => {
+    void redo();
+    haptic();
+    ui.showToast(msg, () => void undo());
+    void ids;
+  };
+
+  const archive = (ns: Note[]) => {
+    const ids = ns.map((n) => n.id);
+    const to = view !== 'archive';
+    const pins = ns.filter((n) => n.pinned).map((n) => n.id);
+    undoable(to ? `Archived ${ids.length}` : `Unarchived ${ids.length}`, ids,
+      () => setArchived(ids, to), async () => { await setArchived(ids, !to); if (to && pins.length) await bulkUpdate(pins, { pinned: true }); });
+  };
+  const trash = (ns: Note[]) => {
+    const ids = ns.map((n) => n.id);
+    undoable(`Moved ${ids.length} to trash`, ids, () => moveToTrash(ids), () => restoreFromTrash(ids));
+  };
+
+  const reorder = (section: 'pinned' | 'others') => (ids: string[]) => {
+    const full = section === 'pinned' ? [...ids, ...others.map((n) => n.id)] : [...pinned.map((n) => n.id), ...ids];
+    void saveOrder(full);
+    haptic();
+  };
+
+  const homeSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }),
+  );
+  const reorderHome = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    const ids = home.map((n) => n.id);
+    const next = arrayMove(ids, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id)));
+    // Re-deal the same order values so other notes keep their relative place.
+    const vals = home.map((n) => n.order);
+    void db.transaction('rw', db.notes, () => Promise.all(next.map((id, i) => db.notes.update(id, { order: vals[i] }))));
+  };
+
+  const selected = ui.selected;
+  const selectedNotes = notes.filter((n) => selected.includes(n.id));
+  const selecting = selected.length > 0;
+
+  const gridProps = {
+    query: ui.query, selected, list: ui.layout === 'list', onOpen: open, onToggleSelect: ui.toggleSelect,
+    onSwipe: view === 'trash' ? undefined : (n: Note) => archive([n]),
+    onMenu: (n: Note, el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      setMenu({ note: n, x: Math.min(r.left, window.innerWidth - 190), y: Math.min(r.bottom, window.innerHeight - 260) });
+    },
+  };
+
+  const menuItems = (n: Note): [string, () => void][] =>
+    view === 'trash'
+      ? [['Restore', () => void restoreFromTrash([n.id])], ['Delete forever', () => { if (confirm('Delete this note forever?')) void deleteForever([n.id]); }]]
+      : [
+          ['Select', () => ui.toggleSelect(n.id)],
+          [n.pinned ? 'Unpin' : 'Pin to top', () => void bulkUpdate([n.id], { pinned: !n.pinned })],
+          [n.home ? 'Remove from Home' : 'Add to Home', () => void bulkUpdate([n.id], { home: !n.home })],
+          [view === 'archive' ? 'Unarchive' : 'Archive', () => archive([n])],
+          ['Delete', () => trash([n])],
+        ];
+
+  const addTag = () => {
+    const t = window.prompt('Tag to add to selected notes')?.trim().replace(/^#/, '').toLowerCase();
+    if (!t) return;
+    void db.transaction('rw', db.notes, () =>
+      Promise.all(selectedNotes.map((n) => db.notes.update(n.id, { tags: [...new Set([...n.tags, t])], updatedAt: Date.now() }))));
+    ui.clearSelection();
+  };
+
+  return (
+    <div className="pb-28">
+      {selecting ? (
+        <div className="sticky top-0 z-30 border-b border-line bg-bg/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur">
+          <div className="flex items-center gap-0.5">
+            <IconButton label="Cancel selection" onClick={ui.clearSelection}>✕</IconButton>
+            <span className="mr-auto px-1 font-medium">{selected.length} selected</span>
+            {view !== 'trash' ? (
+              <>
+                <IconButton label="Pin" onClick={() => { void bulkUpdate(selected, { pinned: !selectedNotes.every((n) => n.pinned) }); ui.clearSelection(); }}>📌</IconButton>
+                <IconButton label="Color" active={tray === 'color'} onClick={() => setTray(tray === 'color' ? null : 'color')}>🎨</IconButton>
+                <IconButton label="Add tag" onClick={addTag}>#</IconButton>
+                <IconButton label="Notebook" active={tray === 'notebook'} onClick={() => setTray(tray === 'notebook' ? null : 'notebook')}>📓</IconButton>
+                <IconButton label={view === 'archive' ? 'Unarchive' : 'Archive'} onClick={() => { archive(selectedNotes); ui.clearSelection(); }}>🗄</IconButton>
+                <IconButton label="Delete" onClick={() => { trash(selectedNotes); ui.clearSelection(); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+              </>
+            ) : (
+              <>
+                <IconButton label="Restore" onClick={() => { void restoreFromTrash(selected); ui.clearSelection(); }}>↩</IconButton>
+                <IconButton label="Delete forever" onClick={() => { if (confirm(`Delete ${selected.length} notes forever?`)) { void deleteForever(selected); ui.clearSelection(); } }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+              </>
+            )}
+          </div>
+          {tray === 'color' && (
+            <div className="flex gap-2 px-3 pb-2">
+              {COLORS.map((c, i) => (
+                <button key={i} aria-label={`Color ${i + 1}`} className="h-8 w-8 rounded-full border border-line" style={{ background: c }}
+                  onClick={() => { void bulkUpdate(selected, { color: i as Note['color'] }); ui.clearSelection(); setTray(null); }} />
+              ))}
+            </div>
+          )}
+          {tray === 'notebook' && (
+            <div className="flex gap-2 overflow-x-auto px-3 pb-2">
+              <Chip onClick={() => { void bulkUpdate(selected, { notebookId: undefined }); ui.clearSelection(); setTray(null); }}>None</Chip>
+              {notebooks.map((nb) => (
+                <Chip key={nb.id} onClick={() => { void bulkUpdate(selected, { notebookId: nb.id }); ui.clearSelection(); setTray(null); }}>{nb.name}</Chip>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="sticky top-0 z-30 space-y-2 bg-bg/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
+          <input
+            id="search" type="search" aria-label="Search notes" placeholder="Search notes  ( / )" value={ui.query}
+            onChange={(e) => ui.setQuery(e.target.value)}
+            className="w-full rounded-xl border border-line bg-card px-4 py-2.5 outline-none focus:border-accent"
+          />
+          <div className="flex items-center gap-2 overflow-x-auto" aria-label="Filters">
+            <select aria-label="Sort notes" value={ui.sort} onChange={(e) => ui.setPref('sort', e.target.value as SortKey)}
+              className="shrink-0 rounded-full border border-line bg-card px-3 py-1.5 text-sm">
+              {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            {notebooks.map((nb) => (
+              <Chip key={nb.id} active={ui.notebookId === nb.id} onClick={() => ui.setNotebook(ui.notebookId === nb.id ? undefined : nb.id)}>
+                {nb.emoji} {nb.name}
+              </Chip>
+            ))}
+            {tags.map((t) => <Chip key={t} active={ui.tag === t} onClick={() => ui.setTag(ui.tag === t ? undefined : t)}>#{t}</Chip>)}
+          </div>
+          {view === 'trash' && notes.length > 0 && (
+            <button className="text-sm text-accent underline" onClick={() => { if (confirm('Empty trash? This cannot be undone.')) void emptyTrash(); }}>Empty trash</button>
+          )}
+        </div>
+      )}
+
+      <div className="px-3 pt-2">
+        {view === 'notes' && !filtering && home.length > 0 && (
+          <section aria-label="Home board" className="mb-4">
+            <h2 className="mb-1.5 text-xs font-semibold text-muted">Home</h2>
+            <DndContext sensors={homeSensors} collisionDetection={closestCenter} onDragEnd={reorderHome}>
+              <SortableContext items={home.map((n) => n.id)} strategy={horizontalListSortingStrategy}>
+                <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1">
+                  {home.map((n, i) => (
+                    <div key={n.id} className="w-40 shrink-0">
+                      <NoteCard note={n} index={i} query="" selecting={false} selected={false} sortable compact
+                        onOpen={open} onToggleSelect={ui.toggleSelect} />
+                    </div>
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </section>
+        )}
+
+        {all && notes.length === 0 && (
+          filtering
+            ? <EmptyState emoji="🔍" title="No notes match" hint="Try a different word or clear the filters." />
+            : <EmptyState emoji={EMPTY[view][0]} title={EMPTY[view][1]} hint={EMPTY[view][2]} />
+        )}
+
+        {pinned.length > 0 && (
+          <>
+            <h2 className="mb-1.5 text-xs font-semibold text-muted">Pinned</h2>
+            <NoteGrid notes={pinned} sortable={canReorder} onReorder={reorder('pinned')} {...gridProps} />
+            {others.length > 0 && <h2 className="mb-1.5 mt-2 text-xs font-semibold text-muted">Others</h2>}
+          </>
+        )}
+        {others.length > 0 && <NoteGrid notes={others} sortable={canReorder} onReorder={reorder('others')} {...gridProps} />}
+      </div>
+
+      {menu && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+          <div role="menu" className="fixed z-50 w-44 overflow-hidden rounded-xl border border-line bg-card text-sm shadow-md" style={{ left: menu.x, top: menu.y }}>
+            {menuItems(menu.note).map(([label, fn]) => (
+              <button key={label} role="menuitem" className="block w-full px-4 py-3 text-left hover:bg-accent/10" onClick={() => { fn(); setMenu(null); }}>{label}</button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {view === 'trash' && (
+        <p className="px-4 pt-6 text-center text-xs text-muted">Tap ⋯ on a note to restore or delete it. Notes are removed after 30 days.</p>
+      )}
+    </div>
+  );
+}
+
+/** Create a note and open it in the editor. */
+export async function startNote(kind: 'text' | 'checklist') {
+  const ui = useUI.getState();
+  const n = await createNote(
+    kind === 'checklist'
+      ? { kind, html: '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p></p></li></ul>', notebookId: ui.notebookId }
+      : { notebookId: ui.notebookId },
+  );
+  ui.openEditor(n.id);
+}

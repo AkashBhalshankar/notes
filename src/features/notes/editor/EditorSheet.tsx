@@ -1,0 +1,539 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Underline from '@tiptap/extension-underline';
+import Link from '@tiptap/extension-link';
+import TaskList from '@tiptap/extension-task-list';
+import TaskItem from '@tiptap/extension-task-item';
+import Placeholder from '@tiptap/extension-placeholder';
+import { m, useReducedMotion } from 'framer-motion';
+import { lazy, Suspense } from 'react';
+import { liveQuery } from 'dexie';
+import { db } from '../../../db/db';
+import { deleteForever, moveToTrash, setArchived, updateNote } from '../../../db/queries';
+import type { FontKey, Note, PaperStyle } from '../../../db/types';
+import { COLORS, IconButton } from '../../../components/ui';
+import { useUI } from '../../../app/store';
+import { haptic } from '../../../lib/haptics';
+import { copyText, shareNote } from '../../../lib/share';
+import { htmlToText, sanitizeHtml, wordCount } from '../../../lib/text';
+import { exportMd, exportPdf, exportTxt } from '../export';
+import { encryptHtml, createLock, packLock, unlock, type LockMeta } from '../../../lib/pin';
+import { PinPrompt, PinSetup } from '../../lock/PinDialogs';
+import { ReminderModal } from '../../reminders/ReminderModal';
+import { compressImage, addAttachment, removeAttachment } from '../../media/images';
+import { useAttachmentUrl } from '../../media/useAttachmentUrl';
+import { ImageViewer } from '../../media/ImageViewer';
+import { speechSupported, splitSpoken, startSpeech, type Session } from '../../media/speech';
+import { Modal } from '../../../components/ui';
+import { format } from 'date-fns';
+import { FieldsPanel } from '../../templates/FieldsPanel';
+import { getTemplate } from '../../templates/store';
+import { EventWidgets } from '../../events/EventWidgets';
+import { scheduleRevision, spacedTimes } from '../../reminders/reminders';
+import { FormatBar } from './FormatBar';
+import { applyToLine, createHeadingHint, createSlash, type SlashState } from './extensions';
+import { clearDone, countChecked, extractItems, sinkDone, startsWithChecklist } from './content';
+
+const SketchPad = lazy(() => import('../../media/SketchPad'));
+type LockState = { key: CryptoKey; meta: LockMeta };
+
+function Thumb({ id, onClick }: { id: string; onClick: () => void }) {
+  const url = useAttachmentUrl(id);
+  return (
+    <button className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-black/10" aria-label="Open image" onClick={onClick}>
+      {url && <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+    </button>
+  );
+}
+
+const FONTS: [FontKey, string][] = [['sans', 'Clean'], ['serif', 'Serif'], ['hand', 'Handwriting'], ['mono', 'Typewriter'], ['round', 'Rounded']];
+const PAPERS: [PaperStyle, string][] = [['plain', 'Plain'], ['ruled', 'Ruled'], ['grid', 'Grid'], ['dotted', 'Dotted']];
+
+/** Wrapper loads the note, then mounts the editor once it exists. */
+export function EditorSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const [note, setNote] = useState<Note | null | undefined>();
+  const [open, setOpen] = useState<{ html: string; fields: Record<string, unknown>; key: CryptoKey; meta: LockMeta } | null>(null);
+  useEffect(() => {
+    let first = true;
+    const sub = liveQuery(() => db.notes.get(id)).subscribe((n) => {
+      if (first) { first = false; setNote(n ?? null); }
+    });
+    return () => sub.unsubscribe();
+  }, [id]);
+  useEffect(() => { if (note === null) onClose(); }, [note, onClose]);
+  if (!note) return null;
+  const meta = note.fields?._lock as LockMeta | undefined;
+  if (note.locked && meta && !open) {
+    return (
+      <PinPrompt onCancel={onClose} onSubmit={async (pin) => {
+        const r = await unlock(pin, meta);
+        if (!r) return false;
+        setOpen({ ...r, meta });
+        return true;
+      }} />
+    );
+  }
+  const initial = open ? { ...note, html: open.html, text: htmlToText(open.html), fields: { ...open.fields, _lock: open.meta } } : note;
+  return <Sheet initial={initial} lock={open ? { key: open.key, meta: open.meta } : undefined} onClose={onClose} />;
+}
+
+function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; onClose: () => void }) {
+  const reduce = useReducedMotion();
+  const showToast = useUI((s) => s.showToast);
+  const headingPopup = useUI((s) => s.headingPopup);
+  const headingRef = useRef(headingPopup);
+  headingRef.current = headingPopup;
+
+  // Draft lives in a ref so autosave never reads stale state.
+  const draft = useRef<Note>(initial);
+  const [ui, setUi] = useState({
+    title: initial.title, color: initial.color, font: initial.font, paper: initial.paper,
+    tags: initial.tags, notebookId: initial.notebookId, pinned: initial.pinned, home: initial.home,
+    attachmentIds: initial.attachmentIds, remindAt: initial.remindAt, repeat: initial.repeat, locked: initial.locked,
+  });
+  const lockRef = useRef<LockState | null>(lock ?? null);
+  const tpl = getTemplate(initial.templateId);
+  const tplSchema = tpl?.schema;
+  const [fieldValues, setFieldValues] = useState<Record<string, unknown>>(() => {
+    const { _lock: _l, ...rest } = initial.fields ?? {};
+    void _l;
+    return rest;
+  });
+  const remDirty = useRef(false);
+  const [atts, setAtts] = useState<string[]>([]);
+  const [viewer, setViewer] = useState<number | null>(null);
+  const [sketch, setSketch] = useState(false);
+  const [remModal, setRemModal] = useState(false);
+  const [pinSetup, setPinSetup] = useState(false);
+  const [voice, setVoice] = useState<null | 'text' | 'list'>(null);
+  const [voiceIntro, setVoiceIntro] = useState<null | 'text' | 'list'>(null);
+  const session = useRef<Session | null>(null);
+  const camRef = useRef<HTMLInputElement>(null);
+  const galRef = useRef<HTMLInputElement>(null);
+  const [notebooks, setNotebooks] = useState<{ id: string; name: string }[]>([]);
+  const [words, setWords] = useState(wordCount(initial.text));
+  const [menu, setMenu] = useState(false);
+  const [slash, setSlash] = useState<SlashState | null>(null);
+  const [hint, setHint] = useState<{ start: number; top: number; left: number } | null>(null);
+  const [tagInput, setTagInput] = useState('');
+  const [inChecklist, setInChecklist] = useState(false);
+  const timer = useRef<number>();
+  const dirty = useRef(false);
+  const failed = useRef(false);
+  const hintTimer = useRef<number>();
+
+  useEffect(() => {
+    const sub = liveQuery(() => db.notebooks.orderBy('order').toArray()).subscribe(setNotebooks);
+    return () => sub.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const sub = liveQuery(() => db.attachments.where('noteId').equals(initial.id).sortBy('createdAt')).subscribe((r) => setAtts(r.map((a) => a.id)));
+    return () => sub.unsubscribe();
+  }, [initial.id]);
+  useEffect(() => () => session.current?.stop(), []);
+
+  const flush = useCallback(async () => {
+    clearTimeout(timer.current);
+    if (!dirty.current) return;
+    const d = draft.current;
+    dirty.current = false; // edits made while saving set it again
+    try {
+      // Locked notes are written encrypted; plain text, items and search text are cleared.
+      let { html, text, items, fields } = d;
+      const lk = lockRef.current;
+      const { _lock: _drop, ...rest } = d.fields ?? {};
+      void _drop;
+      fields = Object.keys(rest).length ? rest : undefined;
+      if (lk) {
+        lk.meta = await encryptHtml(lk.key, lk.meta, packLock(d.html, rest));
+        html = ''; text = ''; items = undefined;
+        fields = { _lock: lk.meta };
+      }
+      await updateNote(d.id, {
+        title: d.title, html, text, items, fields, kind: d.kind, color: d.color, font: d.font,
+        paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
+        locked: !!lk, attachmentIds: d.attachmentIds,
+        // Only write reminder fields the user changed; the scheduler may have updated them meanwhile.
+        ...(remDirty.current ? { remindAt: d.remindAt, repeat: d.repeat, remindFired: d.remindFired, spaced: d.spaced } : {}),
+      });
+      remDirty.current = false;
+      failed.current = false;
+    } catch {
+      // Keep the draft in memory and tell the user; the next edit retries.
+      dirty.current = true;
+      if (!failed.current) showToast('Could not save. Your text is kept; storage may be full.');
+      failed.current = true;
+    }
+  }, [showToast]);
+
+  const schedule = useCallback(() => {
+    dirty.current = true;
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, 400);
+  }, [flush]);
+
+  const patch = useCallback((p: Partial<Note>) => {
+    draft.current = { ...draft.current, ...p };
+    setUi((u) => ({ ...u, ...p }));
+    schedule();
+  }, [schedule]);
+
+  const extensions = useMemo(() => [
+    StarterKit.configure({ heading: { levels: [1, 2] } }),
+    Underline,
+    Link.configure({ openOnClick: false, autolink: true }),
+    TaskList,
+    TaskItem.configure({ nested: false }),
+    Placeholder.configure({ placeholder: 'Start writing…  Type / for commands' }),
+    createSlash(setSlash),
+    createHeadingHint((start) => {
+      const ed = editorRef.current;
+      if (!ed) return;
+      const c = ed.view.coordsAtPos(Math.min(start + 1, ed.state.doc.content.size));
+      setHint({ start, top: c.bottom + 34, left: Math.max(12, Math.min(c.left, window.innerWidth - 320)) });
+      clearTimeout(hintTimer.current);
+      hintTimer.current = window.setTimeout(() => setHint(null), 4000);
+    }, () => headingRef.current),
+  ], []);
+
+  const lastChecked = useRef(0);
+  const editor = useEditor({
+    extensions,
+    content: initial.html || '',
+    editorProps: {
+      // Plain-text paste by default keeps notes clean.
+      handlePaste: (view, e) => {
+        const text = e.clipboardData?.getData('text/plain');
+        if (!text) return false;
+        view.pasteText(text);
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => { lastChecked.current = countChecked(e.state.doc); },
+    onUpdate: ({ editor: e }) => {
+      setHint(null);
+      const checked = countChecked(e.state.doc);
+      if (checked !== lastChecked.current) {
+        lastChecked.current = checked;
+        if (sinkDone(e)) return; // dispatch triggers another update with the sorted list
+      }
+      const json = e.getJSON();
+      const text = htmlToText(e.getHTML());
+      const keepKind = draft.current.kind === 'text' || draft.current.kind === 'checklist';
+      draft.current = {
+        ...draft.current,
+        html: sanitizeHtml(e.getHTML()), text,
+        items: extractItems(json),
+        kind: keepKind ? (startsWithChecklist(json) ? 'checklist' : 'text') : draft.current.kind,
+      };
+      setWords(wordCount(text));
+      schedule();
+    },
+    onSelectionUpdate: ({ editor: e }) => setInChecklist(e.isActive('taskList')),
+  });
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+
+  // Never lose data: flush when the tab hides or the page is closed.
+  useEffect(() => {
+    const h = () => { void flush(); };
+    const v = () => document.visibilityState === 'hidden' && h();
+    window.addEventListener('pagehide', h);
+    document.addEventListener('visibilitychange', v);
+    return () => { window.removeEventListener('pagehide', h); document.removeEventListener('visibilitychange', v); };
+  }, [flush]);
+
+  useEffect(() => { if (!initial.html && !initial.title) editor?.commands.focus(); }, [editor, initial.html, initial.title]);
+
+  const close = useCallback(async () => {
+    await flush();
+    if (failed.current) return; // keep the sheet open so the draft is not lost
+    const d = draft.current;
+    const empty = !d.title.trim() && !d.text.trim() && !(d.items?.length) && !d.attachmentIds.length;
+    if (empty) await deleteForever([d.id]);
+    else if (initial.templateId === 'study' && !d.remindAt && !d.locked && !d.spaced?.length) {
+      showToast('Remind me to revise this? (1, 3 and 7 days)', () => void scheduleRevision(d.id), { label: 'Set reminders' });
+    }
+    onClose();
+  }, [flush, onClose, showToast, initial.templateId]);
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !slash) void close(); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [close, slash]);
+
+  const act = async (kind: 'archive' | 'trash') => {
+    await flush();
+    const id = draft.current.id;
+    if (kind === 'archive') {
+      await setArchived([id], !draft.current.archived);
+      showToast(draft.current.archived ? 'Unarchived' : 'Archived', () => void setArchived([id], draft.current.archived));
+    } else {
+      await moveToTrash([id]);
+      showToast('Moved to trash', () => void db.notes.update(id, { deletedAt: undefined }));
+    }
+    haptic();
+    onClose();
+  };
+
+  const addTag = (raw: string) => {
+    const t = raw.trim().replace(/^#/, '').toLowerCase();
+    if (t && !ui.tags.includes(t)) patch({ tags: [...ui.tags, t] });
+    setTagInput('');
+  };
+
+  const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = '';
+    let ids = draft.current.attachmentIds;
+    for (const f of files) {
+      try {
+        const { blob, w, h } = await compressImage(f);
+        ids = [...ids, await addAttachment(draft.current.id, blob, 'image', w, h)];
+      } catch { showToast('Could not add that image'); }
+    }
+    if (ids !== draft.current.attachmentIds) patch({ attachmentIds: ids });
+  };
+  const dropAttachment = async (id: string) => {
+    await removeAttachment(id);
+    patch({ attachmentIds: draft.current.attachmentIds.filter((x) => x !== id) });
+  };
+
+  const insertSpoken = (mode: 'text' | 'list', t: string) => {
+    const ed = editorRef.current;
+    if (!ed || !t) return;
+    if (mode === 'text') { ed.chain().focus().insertContent(t + ' ').run(); return; }
+    const items = splitSpoken(t).map((x) => ({ type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: x }] }] }));
+    if (items.length) ed.chain().focus().insertContent(ed.isActive('taskList') ? items : { type: 'taskList', content: items }).run();
+  };
+  const runVoice = (mode: 'text' | 'list') => {
+    haptic(20);
+    const s = startSpeech({
+      continuous: mode === 'text',
+      onText: (t) => insertSpoken(mode, t),
+      onEnd: (err) => {
+        session.current = null; setVoice(null);
+        if (err === 'not-allowed' || err === 'service-not-allowed') showToast('Microphone access is blocked in your browser settings.');
+        else if (err && err !== 'no-speech' && err !== 'aborted') showToast('Voice typing stopped. Check your connection.');
+      },
+    });
+    session.current = s; setVoice(mode);
+  };
+  const beginVoice = (mode: 'text' | 'list') => {
+    if (!speechSupported()) { showToast('Voice typing works in Chrome and Edge.'); return; }
+    if (!useUI.getState().voiceIntroSeen) { setVoiceIntro(mode); return; }
+    runVoice(mode);
+  };
+
+  const toggleChecklist = () => { editor?.chain().focus().toggleTaskList().run(); haptic(); };
+
+  return (
+    <m.div
+      role="dialog" aria-label="Edit note"
+      initial={reduce ? false : { y: '100%' }} animate={{ y: 0 }} exit={reduce ? undefined : { y: '100%' }}
+      transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+      className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[900px] flex-col overflow-hidden bg-bg shadow-md"
+      style={{ background: COLORS[ui.color] }}
+    >
+      <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
+        <IconButton label="Close editor" onClick={() => void close()}>←</IconButton>
+        <input
+          aria-label="Title" value={ui.title} placeholder="Title" onChange={(e) => patch({ title: e.target.value })}
+          className={`min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none f-${ui.font}`}
+        />
+        <IconButton label={draft.current.archived ? 'Unarchive' : 'Archive'} onClick={() => void act('archive')}>🗄</IconButton>
+        <IconButton label="Move to trash" onClick={() => void act('trash')}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+        <div className="relative">
+          <IconButton label="More" onClick={() => setMenu((m) => !m)} active={menu}>⋯</IconButton>
+          {menu && (
+            <div className="absolute right-0 top-11 z-10 max-h-[70dvh] w-52 overflow-y-auto rounded-xl border border-line bg-card text-sm shadow-md" onMouseLeave={() => setMenu(false)}>
+              {[
+                [ui.pinned ? 'Unpin' : 'Pin to top', () => patch({ pinned: !ui.pinned })],
+                [ui.home ? 'Remove from Home' : 'Add to Home', () => patch({ home: !ui.home })],
+                ['Take photo', () => camRef.current?.click()],
+                ['Add image', () => galRef.current?.click()],
+                ['Sketch', () => setSketch(true)],
+                [voice ? 'Stop voice typing' : 'Voice typing', () => (voice ? session.current?.stop() : beginVoice('text'))],
+                ['Voice to checklist', () => beginVoice('list')],
+                [ui.remindAt ? 'Edit reminder' : 'Reminder', () => setRemModal(true)],
+                ...(initial.templateId === 'study' && !ui.locked ? [['Revision reminders (1, 3, 7 days)', () => {
+                  const [first, ...rest] = spacedTimes();
+                  remDirty.current = true;
+                  patch({ remindAt: first, repeat: 'none', remindFired: false, spaced: rest });
+                  showToast('Revision reminders set');
+                }] as [string, () => void]] : []),
+                [ui.locked ? 'Remove lock' : 'Lock with PIN', () => {
+                  if (ui.locked) { lockRef.current = null; patch({ locked: false }); showToast('Lock removed'); } else setPinSetup(true);
+                }],
+                ['Copy as text', async () => showToast((await copyText(draft.current.text)) ? 'Copied' : 'Copy failed')],
+                ['Copy with formatting', async () => showToast((await copyText(draft.current.text, draft.current.html)) ? 'Copied' : 'Copy failed')],
+                ['Export as TXT', () => exportTxt(draft.current)],
+                ['Export as Markdown', () => exportMd(draft.current)],
+                ['Export as PDF', async () => {
+                  showToast('Preparing PDF…');
+                  try { await exportPdf(draft.current); } catch { showToast('PDF export failed'); }
+                }],
+                ['Share', async () => {
+                  const r = await shareNote(draft.current.title, `${draft.current.title}\n\n${draft.current.text}`.trim());
+                  if (r === 'copied') showToast('Copied to clipboard');
+                  if (r === 'failed') showToast('Sharing is not available');
+                }],
+              ].map(([label, fn]) => (
+                <button key={label as string} className="block w-full px-4 py-3 text-left hover:bg-accent/10"
+                  onClick={() => { void (fn as () => void)(); setMenu(false); }}>{label as string}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className="flex items-center gap-3 overflow-x-auto px-3 pb-2 text-sm">
+        <div className="flex shrink-0 gap-1.5" role="radiogroup" aria-label="Note color">
+          {COLORS.map((c, i) => (
+            <button key={i} role="radio" aria-checked={ui.color === i} aria-label={`Color ${i + 1}`}
+              onClick={() => patch({ color: i as Note['color'] })}
+              className={`h-7 w-7 rounded-full border ${ui.color === i ? 'border-2 border-accent' : 'border-line'}`} style={{ background: c }} />
+          ))}
+        </div>
+        <select aria-label="Font" value={ui.font} onChange={(e) => patch({ font: e.target.value as FontKey })} className="shrink-0 rounded-lg border border-line bg-card px-2 py-1.5">
+          {FONTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <select aria-label="Paper style" value={ui.paper} onChange={(e) => patch({ paper: e.target.value as PaperStyle })} className="shrink-0 rounded-lg border border-line bg-card px-2 py-1.5">
+          {PAPERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <select aria-label="Notebook" value={ui.notebookId ?? ''} onChange={(e) => patch({ notebookId: e.target.value || undefined })} className="shrink-0 rounded-lg border border-line bg-card px-2 py-1.5">
+          <option value="">No notebook</option>
+          {notebooks.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+        </select>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
+        {ui.tags.map((t) => (
+          <button key={t} className="rounded-full bg-black/10 px-2 py-0.5 text-xs" aria-label={`Remove tag ${t}`}
+            onClick={() => patch({ tags: ui.tags.filter((x) => x !== t) })}>#{t} ✕</button>
+        ))}
+        {ui.remindAt && (
+          <button className="rounded-full bg-accent/20 px-2 py-0.5 text-xs" onClick={() => setRemModal(true)}>
+            🔔 {format(ui.remindAt, 'd MMM, h:mm a')}{ui.repeat && ui.repeat !== 'none' ? ` · ${ui.repeat}` : ''}
+          </button>
+        )}
+        {ui.locked && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">🔒 Locked</span>}
+        <input aria-label="Add tag" placeholder="+ tag" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagInput); } }}
+          onBlur={() => tagInput && addTag(tagInput)}
+          className="w-20 bg-transparent text-xs outline-none placeholder:text-muted" />
+      </div>
+
+      {(tplSchema || tpl?.widgets) && (
+        <div className="max-h-[50dvh] overflow-y-auto">
+          {tplSchema && <FieldsPanel schema={tplSchema} values={fieldValues} onChange={(id, v) => { patch({ fields: { ...draft.current.fields, [id]: v } }); setFieldValues((f) => ({ ...f, [id]: v })); }} />}
+          {tpl?.widgets && (
+            <EventWidgets widgets={tpl.widgets} noteId={initial.id} title={ui.title} fields={fieldValues} atts={atts}
+              onOpenPhoto={setViewer} onCamera={() => camRef.current?.click()} onGallery={() => galRef.current?.click()} />
+          )}
+        </div>
+      )}
+
+      <div className={`editor flex-1 overflow-y-auto px-4 py-2 text-base paper-${ui.paper} f-${ui.font}`}>
+        {editor && (
+          <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }} className="flex overflow-hidden rounded-lg border border-line bg-card text-sm shadow-md">
+            <button className="px-3 py-2 font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}>B</button>
+            <button className="px-3 py-2 italic" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleItalic().run()}>I</button>
+            <button className="px-3 py-2 font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>H</button>
+            <button className="px-3 py-2 underline" onMouseDown={(e) => e.preventDefault()} onClick={() => {
+              const prev = editor.getAttributes('link').href as string | undefined;
+              const url = window.prompt('Link address', prev ?? 'https://');
+              if (url === null) return;
+              if (url === '') editor.chain().focus().unsetLink().run();
+              else editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+            }}>Link</button>
+          </BubbleMenu>
+        )}
+        <EditorContent editor={editor} />
+      </div>
+
+      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
+      <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
+      {atts.length > 0 && !tpl?.widgets?.includes('album') && (
+        <div className="flex gap-2 overflow-x-auto border-t border-line px-3 py-2" aria-label="Attachments">
+          {atts.map((id, i) => <Thumb key={id} id={id} onClick={() => setViewer(i)} />)}
+        </div>
+      )}
+      {voice && (
+        <div className="fixed inset-x-0 bottom-28 z-[65] flex justify-center">
+          <button onClick={() => session.current?.stop()} className="flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm text-white shadow-md">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Listening… tap to stop
+          </button>
+        </div>
+      )}
+      {viewer !== null && <ImageViewer ids={atts} start={viewer} onClose={() => setViewer(null)} onDelete={(id) => void dropAttachment(id)} />}
+      {sketch && (
+        <Suspense fallback={null}>
+          <SketchPad onClose={() => setSketch(false)} onSave={async (blob, w, h) => {
+            const id = await addAttachment(draft.current.id, blob, 'sketch', w, h);
+            patch({ attachmentIds: [...draft.current.attachmentIds, id] });
+            setSketch(false);
+          }} />
+        </Suspense>
+      )}
+      {remModal && (
+        <ReminderModal remindAt={ui.remindAt} repeat={ui.repeat} onClose={() => setRemModal(false)}
+          onSave={(at, repeat) => { remDirty.current = true; patch({ remindAt: at, repeat, remindFired: false }); setRemModal(false); haptic(); showToast('Reminder set'); }}
+          onClear={() => { remDirty.current = true; patch({ remindAt: undefined, repeat: undefined, remindFired: undefined }); setRemModal(false); }} />
+      )}
+      {pinSetup && (
+        <PinSetup onCancel={() => setPinSetup(false)} onDone={async (pin) => {
+          const { meta, key } = await createLock(pin);
+          lockRef.current = { key, meta };
+          patch({ locked: true });
+          setPinSetup(false); haptic(); showToast('Note locked');
+        }} />
+      )}
+      {voiceIntro && (
+        <Modal title="Voice typing" onClose={() => setVoiceIntro(null)}>
+          <p className="text-sm">Your browser will ask to use the microphone. Speech is turned into text by your browser's speech service, so it may be sent to that service. The app itself never uploads anything.</p>
+          <button className="mt-4 w-full rounded-lg bg-accent py-2.5 text-onaccent" onClick={() => { const m = voiceIntro; useUI.getState().setPref('voiceIntroSeen', true); setVoiceIntro(null); runVoice(m); }}>Continue</button>
+        </Modal>
+      )}
+
+      {hint && editor && (
+        <div className="fixed z-[60] flex gap-1 rounded-xl border border-line bg-card p-1 text-sm shadow-md" style={{ top: hint.top, left: hint.left }}>
+          {([
+            ['Heading', (c: ReturnType<typeof editor.chain>) => c.setNode('heading', { level: 1 })],
+            ['Sub-heading', (c: ReturnType<typeof editor.chain>) => c.setNode('heading', { level: 2 })],
+            ['Bullet', (c: ReturnType<typeof editor.chain>) => c.toggleBulletList()],
+            ['Quote', (c: ReturnType<typeof editor.chain>) => c.toggleBlockquote()],
+          ] as const).map(([label, fn]) => (
+            <button key={label} className="rounded-lg px-2.5 py-1.5 hover:bg-accent/15" onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { applyToLine(editor, hint.start, fn); setHint(null); }}>{label}</button>
+          ))}
+          <button className="px-2 text-muted" aria-label="Dismiss" onMouseDown={(e) => e.preventDefault()} onClick={() => setHint(null)}>✕</button>
+        </div>
+      )}
+
+      {slash && slash.items.length > 0 && slash.rect && (
+        <div className="fixed z-[60] w-56 overflow-hidden rounded-xl border border-line bg-card text-sm shadow-md"
+          style={{ top: Math.min(slash.rect.bottom + 6, window.innerHeight - 280), left: Math.max(8, Math.min(slash.rect.left, window.innerWidth - 232)) }}>
+          {slash.items.map((it, i) => (
+            <button key={it.title} className={`flex w-full items-baseline justify-between px-3 py-2.5 text-left ${i === slash.index ? 'bg-accent/15' : ''}`}
+              onMouseDown={(e) => { e.preventDefault(); slash.pick(it); }}>
+              <span>{it.title}</span><span className="text-xs text-muted">{it.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <footer className="border-t border-line bg-card/80 pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-center justify-between px-3 pt-1 text-xs text-muted">
+          <span>{words} {words === 1 ? 'word' : 'words'}</span>
+          {inChecklist && <button className="underline" onMouseDown={(e) => e.preventDefault()} onClick={() => editor && clearDone(editor)}>Clear done</button>}
+        </div>
+        {editor && <FormatBar editor={editor} onChecklist={toggleChecklist} />}
+      </footer>
+    </m.div>
+  );
+}

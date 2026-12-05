@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f6f1e9; --card: #fffaf0; --paper: #fffdf6; --ink: #2f261d; --muted: #66584a;
+  --accent: #c53d24; --on-accent: #fffaf0; --pop: #7a5af8; --aura1: rgba(255, 138, 101, 0.22); --aura2: rgba(150, 120, 255, 0.16); --line: rgba(120, 90, 60, 0.2);
+  --c0: #fffaf0; --c1: #fde2e4; --c2: #fff1c9; --c3: #dff3e3; --c4: #d9ecf7; --c5: #e8dff5; --c6: #f3e3d3;
+  --scale: 1;
+}
+:root[data-theme='dark'] {
+  --bg: #1c1814; --card: #292420; --paper: #25201c; --ink: #e8dfd1; --muted: #b3a595;
+  --accent: #ff8a65; --on-accent: #1c1814; --pop: #b9a6ff; --aura1: rgba(255, 138, 101, 0.16); --aura2: rgba(150, 120, 255, 0.14); --line: rgba(240, 220, 190, 0.18);
+  --c0: #2a2520; --c1: #5a2b32; --c2: #57481f; --c3: #2a4a33; --c4: #25435a; --c5: #41335a; --c6: #4f3b2a;
+}
+:root[data-size='small'] { --scale: 0.9; }
+:root[data-size='large'] { --scale: 1.15; }
+
+html { font-size: calc(16px * var(--scale)); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tap { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; }
+
+.f-sans { font-family: system-ui, 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; }
+.f-serif { font-family: Georgia, 'Noto Sans Devanagari', 'Noto Sans Telugu', serif; }
+.f-hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Noto Sans Devanagari', 'Noto Sans Telugu', cursive; }
+.f-mono { font-family: ui-monospace, 'Noto Sans Devanagari', 'Noto Sans Telugu', monospace; }
+.f-round { font-family: ui-rounded, Nunito, 'Trebuchet MS', 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; }
+
+.paper-plain { background: var(--paper); }
+.paper-ruled {
+  background: var(--paper);
+  background-image: linear-gradient(to right, transparent 2.2rem, rgba(220, 80, 80, 0.35) 2.2rem, rgba(220, 80, 80, 0.35) calc(2.2rem + 1px), transparent calc(2.2rem + 1px)),
+    repeating-linear-gradient(transparent, transparent calc(1.7rem - 1px), var(--line) calc(1.7rem - 1px), var(--line) 1.7rem);
+  background-attachment: local;
+}
+.paper-grid {
+  background: var(--paper);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+}
+.paper-dotted {
+  background: var(--paper);
+  background-image: radial-gradient(var(--line) 1.2px, transparent 1.2px);
+  background-size: 1.5rem 1.5rem;
+}
+
+/* TipTap content */
+.editor .ProseMirror { outline: none; min-height: 40vh; line-height: 1.7rem; padding: 0.25rem 0.25rem 6rem; }
+.editor .ProseMirror p { margin: 0; }
+.editor .ProseMirror h1 { font-size: 1.6rem; font-weight: 700; margin: 0.5rem 0 0.2rem; line-height: 2rem; }
+.editor .ProseMirror h2 { font-size: 1.25rem; font-weight: 600; margin: 0.4rem 0 0.1rem; line-height: 1.7rem; }
+.editor .ProseMirror ul { list-style: disc; padding-left: 1.4rem; }
+.editor .ProseMirror ol { list-style: decimal; padding-left: 1.4rem; }
+.editor .ProseMirror blockquote { border-left: 3px solid var(--accent); padding-left: 0.8rem; color: var(--muted); margin: 0.3rem 0; }
+.editor .ProseMirror hr { border: 0; border-top: 2px dashed var(--line); margin: 0.8rem 0; }
+.editor .ProseMirror a { color: var(--accent); text-decoration: underline; }
+.editor .ProseMirror ul[data-type='taskList'] { list-style: none; padding-left: 0; }
+.editor .ProseMirror ul[data-type='taskList'] li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.editor .ProseMirror ul[data-type='taskList'] li > label { margin-top: 0.15rem; user-select: none; }
+.editor .ProseMirror ul[data-type='taskList'] li > label input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+.editor .ProseMirror ul[data-type='taskList'] li > div { flex: 1; }
+.editor .ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div { text-decoration: line-through; color: var(--muted); }
+.editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none;
+}
+mark.hit { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+[role='dialog'], [role='status'] > div { animation: pop-in 0.18s ease-out; }
+
+/* Type: serif for titles, system for body. Signature: the red margin rule of a ruled notebook. */
+h1, h2, h3 { font-family: 'Bricolage Grotesque', system-ui, 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; font-weight: 700; letter-spacing: -0.01em; }
+main h1 { font-size: 1.75rem; line-height: 2.1rem; }
+main h1::after { content: ''; display: block; width: 2.5rem; height: 4px; margin-top: 6px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--pop)); transform-origin: left; animation: grow-x 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.num, [data-num] { font-variant-numeric: tabular-nums; }
+
+/* Gen Z layer: soft aura, springy presses, playful entrances. Motion is switched off by the reduced-motion rule above. */
+:root { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); --out: cubic-bezier(0.22, 1, 0.36, 1); }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 40% at 90% -5%, var(--aura1), transparent 70%), radial-gradient(50% 35% at -5% 8%, var(--aura2), transparent 70%);
+}
+button, .tap, a { transition: transform 0.22s var(--spring), background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.2s; }
+button:not(:disabled):hover, a.tap:hover { transform: translateY(-1px); }
+button:not(:disabled):active, a.tap:active { transform: scale(0.92); transition-duration: 0.08s; }
+.fab { box-shadow: 0 8px 20px -6px var(--accent); animation: pop-in-big 0.5s var(--spring) 0.3s both; }
+.fab svg { transition: transform 0.3s var(--spring); }
+.fab:hover svg { transform: rotate(90deg); }
+.lift { transition: transform 0.25s var(--spring), box-shadow 0.25s, background-color 0.15s; }
+.lift:hover { transform: translateY(-3px) rotate(-0.4deg); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.35); }
+.lift:active { transform: scale(0.97); }
+nav[aria-label='Main'] a[aria-current='page'] svg { animation: nav-pop 0.45s var(--spring); color: var(--accent); }
+nav[aria-label='Main'] a[aria-current='page']::after { content: ''; position: absolute; }
+main :is(ul, ol) > li { animation: rise 0.35s var(--out) both; }
+main :is(ul, ol) > li:nth-child(2) { animation-delay: 40ms; } main :is(ul, ol) > li:nth-child(3) { animation-delay: 80ms; }
+main :is(ul, ol) > li:nth-child(4) { animation-delay: 120ms; } main :is(ul, ol) > li:nth-child(5) { animation-delay: 160ms; }
+main :is(ul, ol) > li:nth-child(n + 6) { animation-delay: 200ms; }
+main input[type='checkbox'] { accent-color: var(--accent); }
+main input[type='checkbox']:checked { animation: check-pop 0.3s var(--spring); }
+[role='status'] > div { animation: toast-in 0.35s var(--spring); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pop-in-big { from { opacity: 0; transform: scale(0.4) rotate(-45deg); } to { opacity: 1; transform: none; } }
+@keyframes nav-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.25) translateY(-2px); } 100% { transform: none; } }
+@keyframes check-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.3); } 100% { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: none; } }

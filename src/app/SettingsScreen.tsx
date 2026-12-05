@@ -1,0 +1,194 @@
+import { useEffect, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
+import { addNotebook, deleteNotebook, moveNotebook, renameNotebook } from '../db/queries';
+import { buildBackup, download, parseBackup, restoreBackup, stamp } from '../features/backup/backup';
+import { isIOS, isStandalone, promptInstall, usePWA } from '../features/pwa/pwa';
+import { DEFAULT_CATEGORIES, loadCategories, saveCategories } from '../features/today/categories';
+import type { Category } from '../db/types';
+import { nanoid } from 'nanoid';
+import { DEFAULT_STYLES, PLACEHOLDERS, type PostStyle } from '../features/events/post';
+import { loadPostSettings, savePostHashtags, savePostSignature, savePostStyles } from '../features/events/postSettings';
+import { loadPrefs, useUI, type TextSize, type ThemeMode } from './store';
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="flex items-center justify-between gap-3 py-3">
+      <span>{label}{hint && <span className="block text-xs text-muted">{hint}</span>}</span>{children}
+    </label>
+  );
+}
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section className="mb-6"><h2 className="mb-1 text-xs font-semibold text-muted">{title}</h2>
+    <div className="rounded-2xl border border-line bg-card px-4">{children}</div></section>
+);
+const select = 'rounded-lg border border-line bg-paper px-2 py-1.5';
+const mb = (n: number) => `${(n / 1048576).toFixed(n > 1e8 ? 0 : 1)} MB`;
+
+export function SettingsScreen() {
+  const ui = useUI();
+  const install = usePWA((s) => s.install);
+  const notebooks = useLiveQuery(() => db.notebooks.orderBy('order').toArray(), []) ?? [];
+  const [name, setName] = useState('');
+  const post = useLiveQuery(loadPostSettings, []);
+  const setStyle = (id: string, p: Partial<PostStyle>) => post && void savePostStyles(post.styles.map((s) => (s.id === id ? { ...s, ...p } : s)));
+  const cats = useLiveQuery(loadCategories, []) ?? DEFAULT_CATEGORIES;
+  const setCat = (id: string, p: Partial<Category>) => void saveCategories(cats.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  const [busy, setBusy] = useState(false);
+  const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    navigator.storage?.estimate?.().then((e) => e.quota && setUsage({ used: e.usage ?? 0, quota: e.quota })).catch(() => {});
+  }, []);
+
+  const doBackup = async () => {
+    setBusy(true);
+    try {
+      download(`notes-backup-${stamp()}.json`, JSON.stringify(await buildBackup()), 'application/json');
+      ui.setPref('lastBackupAt', Date.now());
+      ui.showToast('Backup saved to your downloads');
+    } catch { ui.showToast('Backup failed'); }
+    setBusy(false);
+  };
+  const doRestore = async (f: File) => {
+    setBusy(true);
+    try {
+      const r = await restoreBackup(parseBackup(await f.text()));
+      await loadPrefs();
+      ui.showToast(`Restored: ${r.added} new, ${r.updated} updated, ${r.skipped} unchanged`);
+    } catch (e) { ui.showToast((e as Error).message || 'Restore failed'); }
+    setBusy(false);
+    if (file.current) file.current.value = '';
+  };
+
+  const last = ui.lastBackupAt ? new Date(ui.lastBackupAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : 'never';
+  const pct = usage ? usage.used / usage.quota : 0;
+
+  return (
+    <div className="px-3 pb-32">
+      <div className="mb-3 flex items-center gap-1">
+        <Link to="/" aria-label="Back to notes" className="tap">←</Link>
+        <h1 className="text-xl font-semibold">Settings</h1>
+      </div>
+
+      {(install || (isIOS() && !isStandalone())) && (
+        <Section title="Install">
+          {install ? (
+            <button className="w-full py-3 text-left font-medium text-accent" onClick={() => void promptInstall()}>Install app</button>
+          ) : (
+            <p className="py-3 text-sm">To install on iPhone or iPad: tap Share, then “Add to Home Screen”.</p>
+          )}
+        </Section>
+      )}
+
+      <Section title="Appearance">
+        <Row label="Theme"><select value={ui.theme} onChange={(e) => ui.setPref('theme', e.target.value as ThemeMode)} className={select}>
+          <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></Row>
+        <Row label="Text size"><select value={ui.textSize} onChange={(e) => ui.setPref('textSize', e.target.value as TextSize)} className={select}>
+          <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></Row>
+        <Row label="Welcome tour"><button className={select} onClick={() => ui.setPref('tourSeen', false)}>Show again</button></Row>
+      </Section>
+
+      <Section title="Editor">
+        <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Vibration feedback" hint="Android Chrome only"><input type="checkbox" checked={ui.haptics} onChange={(e) => ui.setPref('haptics', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+      </Section>
+
+      <Section title="Backup">
+        <p className="pt-3 text-sm text-muted">Your notes live only on this device. Last backup: {last}.</p>
+        <div className="flex gap-2 py-3">
+          <button disabled={busy} onClick={() => void doBackup()} className="rounded-lg bg-accent px-4 py-2 text-sm text-onaccent disabled:opacity-50">Back up now</button>
+          <button disabled={busy} onClick={() => file.current?.click()} className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-50">Restore from file</button>
+          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void doRestore(e.target.files[0])} />
+        </div>
+        <Row label="Weekly backup reminder"><input type="checkbox" checked={ui.backupReminder} onChange={(e) => ui.setPref('backupReminder', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <p className="pb-3 text-xs text-muted">Restore merges with your current notes. Nothing is duplicated, and newer edits win.</p>
+      </Section>
+
+      <Section title="Notebooks">
+        <ul className="space-y-2 py-3">
+          {notebooks.map((nb, i) => (
+            <li key={nb.id} className="flex items-center gap-1">
+              <span>{nb.emoji}</span>
+              <input aria-label="Notebook name" defaultValue={nb.name} onBlur={(e) => e.target.value.trim() && void renameNotebook(nb.id, e.target.value.trim())} className={`${select} min-w-0 flex-1 text-sm`} />
+              <button aria-label="Move up" disabled={i === 0} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, -1)}>↑</button>
+              <button aria-label="Move down" disabled={i === notebooks.length - 1} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, 1)}>↓</button>
+              <button aria-label="Delete notebook" className="tap" onClick={() => { if (confirm(`Delete notebook "${nb.name}"? Its notes are kept.`)) void deleteNotebook(nb.id); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+        <form className="flex gap-2 pb-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void addNotebook(name.trim()); setName(''); } }}>
+          <input aria-label="New notebook" placeholder="New notebook" value={name} onChange={(e) => setName(e.target.value)} className={`${select} min-w-0 flex-1 text-sm`} />
+          <button className="rounded-lg bg-accent px-3 text-sm text-onaccent">Add</button>
+        </form>
+      </Section>
+
+      {post && (
+        <Section title="LinkedIn post templates">
+          <p className="pt-3 text-xs text-muted">Placeholders: {PLACEHOLDERS.join(' ')}. A line is dropped when its section is switched off or empty.</p>
+          <ul className="space-y-4 py-3">
+            {post.styles.map((s) => (
+              <li key={s.id} className="space-y-1.5">
+                <div className="flex gap-1">
+                  <input aria-label="Style name" defaultValue={s.name} onBlur={(e) => e.target.value.trim() && setStyle(s.id, { name: e.target.value.trim() })} className={`${select} min-w-0 flex-1 text-sm`} />
+                  <button aria-label={`Delete ${s.name}`} disabled={post.styles.length < 2} className="tap disabled:opacity-30" onClick={() => void savePostStyles(post.styles.filter((x) => x.id !== s.id))}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+                </div>
+                <textarea aria-label={`Text of ${s.name}`} rows={5} defaultValue={s.body} onBlur={(e) => setStyle(s.id, { body: e.target.value })} className={`${select} w-full text-sm`} />
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  {(['takeaways', 'people', 'hashtags', 'signature'] as const).map((k) => (
+                    <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={s.sections[k]} onChange={(e) => setStyle(s.id, { sections: { ...s.sections, [k]: e.target.checked } })} className="accent-[var(--accent)]" />{k}</label>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2 pb-3">
+            <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void savePostStyles([...post.styles, { id: nanoid(6), name: 'My style', body: 'Great time at {event}!\n\n{takeaways}\n\n{hashtags}\n\n{signature}', sections: { takeaways: true, people: true, hashtags: true, signature: true } }])}>Add style</button>
+            <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { if (confirm('Reset post styles to the defaults?')) void savePostStyles(DEFAULT_STYLES); }}>Reset to defaults</button>
+          </div>
+          <Row label="Default hashtags" hint="Separated by spaces"><input defaultValue={post.hashtags} onBlur={(e) => void savePostHashtags(e.target.value)} className={`${select} w-44`} /></Row>
+          <Row label="Signature line"><input defaultValue={post.signature} onBlur={(e) => void savePostSignature(e.target.value)} className={`${select} w-44`} /></Row>
+        </Section>
+      )}
+
+      <Section title="Templates">
+        <Link to="/templates" className="flex items-center justify-between py-3">Create and edit templates<span aria-hidden>›</span></Link>
+      </Section>
+
+      <Section title="Expense and shopping categories">
+        <p className="pt-3 text-xs text-muted">Quick-add and the Expense template pick a category when a keyword matches. Keywords are separated by commas.</p>
+        <ul className="space-y-3 py-3">
+          {cats.map((c) => (
+            <li key={c.id} className="space-y-1.5">
+              <div className="flex items-center gap-1">
+                <input aria-label="Icon" defaultValue={c.icon} maxLength={2} onBlur={(e) => setCat(c.id, { icon: e.target.value })} className={`${select} w-12 text-center`} />
+                <input aria-label="Category name" defaultValue={c.name} onBlur={(e) => e.target.value.trim() && setCat(c.id, { name: e.target.value.trim() })} className={`${select} min-w-0 flex-1 text-sm`} />
+                <button aria-label={`Delete ${c.name}`} className="tap" onClick={() => void saveCategories(cats.filter((x) => x.id !== c.id))}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+              </div>
+              <input aria-label={`Keywords for ${c.name}`} defaultValue={c.keywords.join(', ')} onBlur={(e) => setCat(c.id, { keywords: e.target.value.split(',').map((k) => k.trim().toLowerCase()).filter(Boolean) })} className={`${select} w-full text-sm`} />
+            </li>
+          ))}
+        </ul>
+        <div className="flex gap-2 pb-3">
+          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void saveCategories([...cats, { id: nanoid(6), name: 'New category', icon: '📦', keywords: [] }])}>Add category</button>
+          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { if (confirm('Reset categories to the defaults?')) void saveCategories(DEFAULT_CATEGORIES); }}>Reset to defaults</button>
+        </div>
+      </Section>
+
+      <Section title="Storage and privacy">
+        {usage && (
+          <div className="py-3 text-sm">
+            <p>Using {mb(usage.used)} of about {mb(usage.quota)}.</p>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-black/10"><div className="h-full bg-accent" style={{ width: `${Math.max(1, pct * 100)}%` }} /></div>
+            {pct > 0.8 && <p className="mt-1 text-accent">Storage is almost full. Back up and remove old attachments.</p>}
+          </div>
+        )}
+        <p className="py-3 text-xs text-muted">No account, no tracking, no network calls. Everything stays in this browser.{isIOS() && ' On iPhone, Safari may clear data for sites you do not use; back up often, and reminders only work while the app is open.'}</p>
+      </Section>
+    </div>
+  );
+}

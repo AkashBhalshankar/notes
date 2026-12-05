@@ -1,0 +1,22 @@
+{
+  "packageId": "app.example.notes",
+  "host": "YOUR-DOMAIN.pages.dev",
+  "name": "Notes",
+  "launcherName": "Notes",
+  "display": "standalone",
+  "themeColor": "#f6f1e9",
+  "navigationColor": "#f6f1e9",
+  "backgroundColor": "#f6f1e9",
+  "startUrl": "/",
+  "iconUrl": "https://YOUR-DOMAIN.pages.dev/icons/icon-512.png",
+  "maskableIconUrl": "https://YOUR-DOMAIN.pages.dev/icons/maskable-512.png",
+  "enableNotifications": true,
+  "shortcuts": [
+    { "name": "New note", "short_name": "New", "url": "/?new=1" },
+    { "name": "Today", "short_name": "Today", "url": "/today" }
+  ],
+  "appVersionName": "0.1.0",
+  "appVersion": "1",
+  "signingKey": { "path": "./android.keystore", "alias": "notes" },
+  "fallbackType": "customtabs"
+}

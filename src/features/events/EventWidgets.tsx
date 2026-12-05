@@ -1,0 +1,184 @@
+import { Suspense, lazy, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { format } from 'date-fns';
+import { nanoid } from 'nanoid';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/db';
+import type { Person } from '../../db/types';
+import { Chip, Modal } from '../../components/ui';
+import { useUI } from '../../app/store';
+import { copyText } from '../../lib/share';
+import { useAttachmentUrl } from '../media/useAttachmentUrl';
+import { parseQr } from './qr';
+import { renderPost, type PostStyle } from './post';
+import { loadPostSettings } from './postSettings';
+
+const QrScanner = lazy(() => import('./QrScanner'));
+const box = 'w-full rounded-lg border border-line bg-paper/80 px-2.5 py-1.5 text-sm outline-none focus:border-accent';
+const dayMs = (v: string) => (v ? new Date(`${v}T09:00`).getTime() : undefined);
+
+function PersonForm({ p, onSave, onCancel }: { p: Person; onSave: (p: Person) => void; onCancel: () => void }) {
+  const [v, setV] = useState(p);
+  const set = (k: keyof Person, val: string) => setV((x) => ({ ...x, [k]: val || undefined }));
+  const field = (k: 'name' | 'company' | 'linkedin' | 'phone' | 'email' | 'note', label: string, type = 'text') => (
+    <label className="block text-xs text-muted">{label}
+      <input type={type} value={(v[k] as string) ?? ''} onChange={(e) => set(k, e.target.value)} className={`${box} mt-0.5 text-ink`} />
+    </label>
+  );
+  return (
+    <div className="space-y-2 rounded-lg border border-accent/50 bg-paper/60 p-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {field('name', 'Name')}{field('company', 'Company')}{field('linkedin', 'LinkedIn link', 'url')}
+        {field('phone', 'Phone', 'tel')}{field('email', 'Email', 'email')}
+        <label className="block text-xs text-muted">Follow up on
+          <input type="date" value={v.followUpAt ? format(v.followUpAt, 'yyyy-MM-dd') : ''} onChange={(e) => setV({ ...v, followUpAt: dayMs(e.target.value), notified: false })} className={`${box} mt-0.5 text-ink`} />
+        </label>
+      </div>
+      {field('note', 'Note')}
+      <div className="flex gap-2">
+        <button disabled={!v.name?.trim()} className="rounded-lg bg-accent px-4 py-1.5 text-sm text-onaccent disabled:opacity-40" onClick={() => onSave({ ...v, name: v.name.trim() })}>Save</button>
+        <button className="rounded-lg border border-line px-4 py-1.5 text-sm" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function People({ eventId }: { eventId: string }) {
+  const people = useLiveQuery(() => db.people.where('eventNoteId').equals(eventId).sortBy('createdAt'), [eventId]) ?? [];
+  const showToast = useUI((s) => s.showToast);
+  const [editing, setEditing] = useState<Person | null>(null);
+  const [scan, setScan] = useState(false);
+  const blank = (over: Partial<Person> = {}): Person => ({ id: nanoid(), name: '', eventNoteId: eventId, createdAt: Date.now(), ...over });
+
+  const onScanned = (text: string) => {
+    setScan(false);
+    const r = parseQr(text);
+    if (r.kind === 'unknown') {
+      showToast('That QR holds only a ticket ID or text, not contact details. Add the person by hand.');
+      setEditing(blank({ note: r.raw.slice(0, 200) }));
+    } else {
+      setEditing(blank({ name: r.name ?? '', phone: r.phone, email: r.email, company: r.company, linkedin: r.linkedin ?? r.url }));
+    }
+  };
+  const save = async (p: Person) => { await db.people.put(p); setEditing(null); };
+
+  return (
+    <section aria-label="People I met" className="border-t border-line px-3 py-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xs font-semibold text-muted">People I met ({people.length})</h2>
+        <div className="flex gap-2">
+          <button className="rounded-lg border border-line px-3 py-1 text-xs" onClick={() => setScan(true)}>Scan QR</button>
+          <button className="rounded-lg border border-line px-3 py-1 text-xs" onClick={() => setEditing(blank())}>+ Add</button>
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {people.map((p) => editing?.id === p.id ? (
+          <li key={p.id}><PersonForm p={editing} onSave={save} onCancel={() => setEditing(null)} /></li>
+        ) : (
+          <li key={p.id} className="flex items-start gap-2 rounded-lg bg-paper/60 px-3 py-2 text-sm">
+            <input type="checkbox" aria-label={`Followed up with ${p.name}`} checked={!!p.followedUp} onChange={(e) => void db.people.update(p.id, { followedUp: e.target.checked })} className="mt-1 h-4 w-4 accent-[var(--accent)]" />
+            <div className="min-w-0 flex-1">
+              <p className={p.followedUp ? 'text-muted line-through' : ''}>{p.name}{p.company && <span className="text-muted"> · {p.company}</span>}</p>
+              <p className="truncate text-xs text-muted">
+                {[p.phone, p.email].filter(Boolean).join(' · ')}
+                {p.followUpAt && ` · follow up ${format(p.followUpAt, 'd MMM')}`}
+              </p>
+              {p.linkedin && /^https?:\/\//i.test(p.linkedin) && <a href={p.linkedin} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">Open link</a>}
+              {p.note && <p className="text-xs">{p.note}</p>}
+            </div>
+            <button className="px-1 text-xs text-accent" onClick={() => setEditing(p)}>Edit</button>
+            <button aria-label={`Delete ${p.name}`} className="px-1 text-xs" onClick={() => { if (confirm(`Remove ${p.name}?`)) void db.people.delete(p.id); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+          </li>
+        ))}
+      </ul>
+      {editing && !people.some((p) => p.id === editing.id) && <div className="mt-2"><PersonForm p={editing} onSave={save} onCancel={() => setEditing(null)} /></div>}
+      {scan && <Suspense fallback={null}><QrScanner onText={onScanned} onClose={() => setScan(false)} /></Suspense>}
+    </section>
+  );
+}
+
+function AlbumThumb({ id, onClick }: { id: string; onClick: () => void }) {
+  const url = useAttachmentUrl(id);
+  return <button aria-label="Open photo" onClick={onClick} className="aspect-square overflow-hidden rounded-lg bg-black/10">{url && <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />}</button>;
+}
+
+function Album({ atts, onOpen, onCamera, onGallery }: { atts: string[]; onOpen: (i: number) => void; onCamera: () => void; onGallery: () => void }) {
+  return (
+    <section aria-label="Photo album" className="border-t border-line px-3 py-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xs font-semibold text-muted">Photo album ({atts.length})</h2>
+        <div className="flex gap-2">
+          <button className="rounded-lg border border-line px-3 py-1 text-xs" onClick={onCamera}>Camera</button>
+          <button className="rounded-lg border border-line px-3 py-1 text-xs" onClick={onGallery}>Gallery</button>
+        </div>
+      </div>
+      {atts.length === 0 ? <p className="text-xs text-muted">Slides, group photos and whiteboards go here.</p> : (
+        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">{atts.map((id, i) => <AlbumThumb key={id} id={id} onClick={() => onOpen(i)} />)}</div>
+      )}
+    </section>
+  );
+}
+
+type Row = Record<string, unknown>;
+export function PostBuilder({ eventId, title, fields, onClose }: { eventId: string; title: string; fields: Record<string, unknown>; onClose: () => void }) {
+  const showToast = useUI((s) => s.showToast);
+  const settings = useLiveQuery(loadPostSettings, []);
+  const people = useLiveQuery(() => db.people.where('eventNoteId').equals(eventId).sortBy('createdAt'), [eventId]) ?? [];
+  const [styleId, setStyleId] = useState<string>();
+  const [edited, setEdited] = useState<{ id: string; text: string } | null>(null);
+  if (!settings) return null;
+
+  const style: PostStyle = settings.styles.find((s) => s.id === styleId) ?? settings.styles[0];
+  const takeaways = ((fields.sessions as Row[]) ?? []).flatMap((r) => String(r.takeaways ?? '').split('\n').map((t) => t.trim()).filter(Boolean));
+  const topics = Array.isArray(fields.topics) ? (fields.topics as string[]) : [];
+  const date = typeof fields.date === 'string' && fields.date ? format(new Date(`${fields.date}T00:00`), 'd MMM yyyy') : '';
+  const generated = renderPost(style, {
+    event: title || 'the event', date, takeaways, people: people.map((p) => p.name),
+    hashtags: [...topics, ...settings.hashtags.split(/[\s,]+/)], signature: settings.signature,
+  });
+  const text = edited?.id === style.id ? edited.text : generated;
+
+  return (
+    <Modal title="LinkedIn post" onClose={onClose}>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Post style">
+          {settings.styles.map((s) => <Chip key={s.id} active={s.id === style.id} onClick={() => { setStyleId(s.id); setEdited(null); }}>{s.name}</Chip>)}
+        </div>
+        <textarea aria-label="Post preview" rows={11} value={text} onChange={(e) => setEdited({ id: style.id, text: e.target.value })} className={`${box} leading-relaxed`} />
+        {edited && <button className="text-xs text-accent underline" onClick={() => setEdited(null)}>Reset to the template</button>}
+        {people.length > 0 && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-muted">Tag these people on LinkedIn</p>
+            <ul className="space-y-0.5 text-sm">
+              {people.map((p) => <li key={p.id}>{p.name}{p.linkedin && /^https?:\/\//i.test(p.linkedin) && <> · <a href={p.linkedin} target="_blank" rel="noopener noreferrer" className="text-accent underline">profile</a></>}</li>)}
+            </ul>
+          </div>
+        )}
+        <p className="text-xs text-muted">Built from your event notes with a template. No AI is used. Add the speaker and people tags in LinkedIn after pasting.</p>
+        <div className="flex gap-2">
+          <button className="flex-1 rounded-lg bg-accent py-2.5 text-onaccent" onClick={async () => showToast((await copyText(text)) ? 'Post copied' : 'Copy failed')}>Copy</button>
+          <button className="flex-1 rounded-lg border border-line py-2.5" onClick={() => window.open('https://www.linkedin.com/feed/', '_blank', 'noopener,noreferrer')}>Open LinkedIn</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function EventWidgets(p: {
+  widgets: ('people' | 'album' | 'post')[]; noteId: string; title: string; fields: Record<string, unknown>;
+  atts: string[]; onOpenPhoto: (i: number) => void; onCamera: () => void; onGallery: () => void;
+}) {
+  const [post, setPost] = useState(false);
+  return (
+    <>
+      {p.widgets.includes('people') && <People eventId={p.noteId} />}
+      {p.widgets.includes('album') && <Album atts={p.atts} onOpen={p.onOpenPhoto} onCamera={p.onCamera} onGallery={p.onGallery} />}
+      {p.widgets.includes('post') && (
+        <div className="border-t border-line px-3 py-3">
+          <button className="w-full rounded-lg bg-accent py-2.5 text-onaccent" onClick={() => setPost(true)}>Draft LinkedIn post</button>
+        </div>
+      )}
+      {post && <PostBuilder eventId={p.noteId} title={p.title} fields={p.fields} onClose={() => setPost(false)} />}
+    </>
+  );
+}

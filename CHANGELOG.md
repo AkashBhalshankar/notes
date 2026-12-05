@@ -1,0 +1,42 @@
+# Changelog
+
+## Phase 1
+Core notes: cards, search, tags, notebooks, colors, fonts, paper, pin, archive, trash, swipe, multi-select, drag reorder, Home board, TipTap editor.
+
+## Phase 2
+PWA (manifest, shortcuts, share target, icons, offline, install item, update and offline-ready toasts), backup and restore with weekly reminder, export TXT/MD/PDF, Settings page with storage usage, security headers and SPA redirect for Cloudflare Pages.
+
+## Phase 3
+Images (camera/gallery, compression, viewer), sketch pad, voice typing and voice-to-checklist, PIN lock with encryption, reminders (in-app, notification, repeat), Dexie v2.
+
+## Phase 4
+Today screen, quick-add parser, template gallery and editor, 20 starter templates, categories, "On this day", card of the day, ₹ formatter, Dexie v3.
+
+## Phase 5
+Events: event template with speaker cards and sessions, people met with follow-ups, QR scanner, photo album, LinkedIn post builder with custom styles, timeline. Study: card types, revision mode, flashcards from key points, subject PDF, exam countdown with progress and pace hint, syllabus starters, mock-test trend, PYQ tracker, timetable, doubts, Pomodoro with streaks and badges, spaced revision reminders, optional Hindi and Telugu fonts. Dexie v4.
+
+## Phase 6
+Money: spending by month with category chart, 6-month summary, budget bar, daily limit alert, CSV export; bills with repeat and mark-paid; lent and borrowed per person; splits with settle-up; savings, festival and SIP trackers; milk and maid calendar with monthly bill. Jobs: drag board, daily applications goal and streak, prep notes (interview prep, referrals, STAR, question bank, resume versions), offer comparison table, message templates with placeholders. Work: stand-up, meeting and 1:1 notes with dated action items on Today, decision log, weekly report builder, brag doc by year, work-life balance (shutdown reminder, late hours, leave planner, family time, weekly check-in) and health nudges. New extra displays: totals, savings progress, settle-up.
+
+## Phase 7
+Health: habit tracker with streaks and weekly summary (also on Today), workout log with PR tracker, celebration and rest timer, rest-day reminder, Indian meal log with editable calories, daily log (steps, km, water, sleep, Surya Namaskar, mood, energy, healthy win), medicine dose reminders, doctor, family health, vaccination, body measurement, progress photo, meal plan and fasting-day templates. Trips: trip planner with packing and document rings, day plan, bookings, places, budget with day-wise expenses and settle-up, departure reminder, saved packing lists, emergency card, itinerary as text or PDF, memories card image. Home: renewals with repeat and reminders, birthdays, school, pet, chores, house-shifting, festival prep, warranty and documents. Growth: today's journal button, goals with rings, library, learning log, skill hours, 100-day challenges, ideas, brain-dump, pros and cons, weekly and yearly reviews with look-back. Shopping: wishlist with monthly wants cap and 7-day wait, grocery list with sections, WhatsApp share and reuse, EMI vs full payment, price compare, return window, sale days, gift lists.
+
+## Phase 8 - Polish
+- First-run tour (3 screens, skippable, replay in Settings).
+- Error boundaries for screens and the editor.
+- Reduced-motion support for all animation; dialog pop-in.
+- Skip link, main landmark, aria-modal dialogs, loading status.
+- More lazy screens; initial JS 203 KB gzip.
+- App smoke tests (143 tests total).
+
+## Phase 9 - Android (config only)
+- `android/` TWA config, assetlinks template and publish guide. No build artifact.
+
+## Unslop polish
+- Line icons, serif titles, darker accent with contrast fix, quieter labels and shadows, margin-rule signature.
+
+## Performance
+- Lighter animation runtime, idle editor prefetch, leaner service-worker precache.
+
+## Colour and motion
+- Text contrast fixed on all screens; new coral and violet look; micro-animations.
