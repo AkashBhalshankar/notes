@@ -67,6 +67,8 @@ export interface Template {
   titleToday?: boolean; cardOfDay?: boolean; private?: boolean;
   widgets?: ('people' | 'album' | 'post')[];
 }
+/** An earlier saved state of a note, kept so a bad edit can be undone. Not part of backups. */
+export interface NoteVersion { id: string; noteId: string; at: number; title: string; html: string; text: string; items?: ChecklistItem[]; fields?: Record<string, unknown> }
 export interface Category { id: string; name: string; icon: string; keywords: string[] }
 
 export interface Person {

@@ -129,3 +129,11 @@
 - Micro-animations (all CSS or framer, off under reduced motion): springy button press and hover, FAB pop-in and plus rotate, nav icon bounce on the active tab, staggered list entrance, note card hover tilt, checkbox pop, toast spring, title underline draw.
 - Chips no longer wrap (`whitespace-nowrap`).
 - This replaces the earlier serif and margin-rule signature; the signature is now the gradient title underline.
+
+## Five features from the competitor review
+- Calendar (`/calendar`, lazy): month grid of reminders plus template date fields with a feed (bills, birthdays yearly, exams, follow-ups, due dates, dated rows). Paid or done items stay listed but struck through and without a dot. Linked from Areas and Today.
+- Snooze on the reminder toast: 10 min, 1 hr, tomorrow 9 am. Snoozing sets a new `remindAt`; on a repeating note the repeat then continues from the snoozed time. The system notification itself has no snooze button (needs service-worker action handling).
+- Saved searches: query, tag and notebook saved by name in settings (`savedSearches`), so backups keep them. Name entry uses a browser prompt like tags.
+- Version history: Dexie v5 table `versions`. The previous state is saved before an edit is written, at most once per 5 minutes, last 10 per note. Locked notes are never snapshotted. Versions are NOT in backups and are deleted with the note. Restore saves the current state first, then closes the editor.
+- Share as image: canvas card in the note's paper colour with the accent rule. Uses the share sheet with a file where supported, otherwise downloads the PNG. Long notes are cut at 16 lines with an ellipsis.
+- Test note: tests must not `import ... from 'vitest'` except the app smoke test; the setup file's jest-dom matchers only attach to the imported `expect`, while a second import in plain tests crashes the runner.

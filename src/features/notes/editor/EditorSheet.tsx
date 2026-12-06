@@ -19,6 +19,9 @@ import { haptic } from '../../../lib/haptics';
 import { copyText, shareNote } from '../../../lib/share';
 import { htmlToText, sanitizeHtml, wordCount } from '../../../lib/text';
 import { exportMd, exportPdf, exportTxt } from '../export';
+import { shareNoteImage } from '../shareCard';
+import { recordVersion } from '../../history/versions';
+import { HistoryModal } from '../../history/HistoryModal';
 import { encryptHtml, createLock, packLock, unlock, type LockMeta } from '../../../lib/pin';
 import { PinPrompt, PinSetup } from '../../lock/PinDialogs';
 import { ReminderModal } from '../../reminders/ReminderModal';
@@ -106,6 +109,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const [viewer, setViewer] = useState<number | null>(null);
   const [sketch, setSketch] = useState(false);
   const [remModal, setRemModal] = useState(false);
+  const [histModal, setHistModal] = useState(false);
   const [pinSetup, setPinSetup] = useState(false);
   const [voice, setVoice] = useState<null | 'text' | 'list'>(null);
   const [voiceIntro, setVoiceIntro] = useState<null | 'text' | 'list'>(null);
@@ -152,6 +156,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         html = ''; text = ''; items = undefined;
         fields = { _lock: lk.meta };
       }
+      if (!lk) await recordVersion(await db.notes.get(d.id)); // keep the state we are about to overwrite
       await updateNote(d.id, {
         title: d.title, html, text, items, fields, kind: d.kind, color: d.color, font: d.font,
         paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
@@ -371,6 +376,11 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
                 }],
                 ['Copy as text', async () => showToast((await copyText(draft.current.text)) ? 'Copied' : 'Copy failed')],
                 ['Copy with formatting', async () => showToast((await copyText(draft.current.text, draft.current.html)) ? 'Copied' : 'Copy failed')],
+                ...(!ui.locked ? [['Version history', async () => { await flush(); setHistModal(true); }] as [string, () => void]] : []),
+                ['Share as image', async () => {
+                  if (ui.locked) return showToast('Unlock the note to share it');
+                  try { await shareNoteImage(draft.current); } catch { showToast('Could not make the image'); }
+                }],
                 ['Export as TXT', () => exportTxt(draft.current)],
                 ['Export as Markdown', () => exportMd(draft.current)],
                 ['Export as PDF', async () => {
@@ -480,6 +490,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           }} />
         </Suspense>
       )}
+      {histModal && <HistoryModal noteId={initial.id} onClose={() => setHistModal(false)} onRestored={() => { dirty.current = false; showToast('Version restored'); onClose(); }} />}
       {remModal && (
         <ReminderModal remindAt={ui.remindAt} repeat={ui.repeat} onClose={() => setRemModal(false)}
           onSave={(at, repeat) => { remDirty.current = true; patch({ remindAt: at, repeat, remindFired: false }); setRemModal(false); haptic(); showToast('Reminder set'); }}

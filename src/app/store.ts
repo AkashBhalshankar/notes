@@ -15,12 +15,12 @@ interface Prefs {
 interface UI extends Prefs {
   query: string; tag?: string; notebookId?: string;
   selected: string[]; editingId?: string;
-  toast?: { msg: string; undo?: () => void; label: string; sticky: boolean; id: number };
+  toast?: { msg: string; undo?: () => void; label: string; sticky: boolean; id: number; extra?: { label: string; run: () => void }[] };
   setPref: <K extends keyof Prefs>(k: K, v: Prefs[K]) => void;
   setQuery: (q: string) => void; setTag: (t?: string) => void; setNotebook: (id?: string) => void;
   toggleSelect: (id: string) => void; clearSelection: () => void; selectMany: (ids: string[]) => void;
   openEditor: (id?: string) => void;
-  showToast: (msg: string, undo?: () => void, opts?: { label?: string; sticky?: boolean }) => void; hideToast: () => void;
+  showToast: (msg: string, undo?: () => void, opts?: { label?: string; sticky?: boolean; extra?: { label: string; run: () => void }[] }) => void; hideToast: () => void;
 }
 
 const defaults: Prefs = {
@@ -45,7 +45,7 @@ export const useUI = create<UI>((set) => ({
   selectMany: (ids) => set({ selected: ids }),
   openEditor: (editingId) => set({ editingId }),
   showToast: (msg, undo, opts) =>
-    set({ toast: { msg, undo, label: opts?.label ?? 'Undo', sticky: !!opts?.sticky, id: Date.now() } }),
+    set({ toast: { msg, undo, label: opts?.label ?? 'Undo', sticky: !!opts?.sticky, id: Date.now(), extra: opts?.extra } }),
   hideToast: () => set({ toast: undefined }),
 }));
 

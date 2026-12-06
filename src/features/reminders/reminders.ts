@@ -50,6 +50,13 @@ export async function completeReminder(n: Note) {
 export const snoozeReminder = (n: Note, ms = 3_600_000) =>
   db.notes.update(n.id, { remindAt: Date.now() + ms, remindFired: false });
 
+/** Snooze choices shown on the reminder toast. */
+export const SNOOZES: { label: string; ms: () => number }[] = [
+  { label: '10 min', ms: () => 10 * 60_000 },
+  { label: '1 hr', ms: () => 3_600_000 },
+  { label: 'Tomorrow', ms: () => setHours(startOfDay(addDays(new Date(), 1)), 9).getTime() - Date.now() },
+];
+
 /** Revision reminders 1, 3 and 7 days from `from`, at 9 am. */
 export const spacedTimes = (from = new Date()) => [1, 3, 7].map((d) => setHours(startOfDay(addDays(from, d)), 9).getTime());
 

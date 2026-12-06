@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
 
 const AREAS: { to: string; icon: LucideIcon; name: string; hint: string }[] = [
+  { to: '/calendar', icon: CalendarDays, name: 'Calendar', hint: 'Month view of reminders, bills, birthdays, exams' },
   { to: '/money', icon: Wallet, name: 'Money', hint: 'Expenses, bills, owed, splits, goals, milk and maid' },
   { to: '/jobs', icon: Briefcase, name: 'Jobs', hint: 'Application board, daily goal, prep, offers, messages' },
   { to: '/work', icon: Building2, name: 'Work', hint: 'Stand-ups, meetings, weekly report, brag doc, balance' },

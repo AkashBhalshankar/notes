@@ -37,8 +37,9 @@ export const moveToTrash = (ids: string[]) => bulkUpdate(ids, { deletedAt: Date.
 export const restoreFromTrash = (ids: string[]) => bulkUpdate(ids, { deletedAt: undefined });
 
 export async function deleteForever(ids: string[]) {
-  await db.transaction('rw', db.notes, db.attachments, async () => {
+  await db.transaction('rw', db.notes, db.attachments, db.versions, async () => {
     await db.attachments.where('noteId').anyOf(ids).delete();
+    await db.versions.where('noteId').anyOf(ids).delete();
     await db.notes.bulkDelete(ids);
   });
 }

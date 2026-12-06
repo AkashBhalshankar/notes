@@ -40,3 +40,10 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 
 ## Colour and motion
 - Text contrast fixed on all screens; new coral and violet look; micro-animations.
+
+## Calendar, snooze, saved searches, history, image share
+- Month calendar of all dated items.
+- Snooze 10 min, 1 hr, tomorrow from the reminder toast.
+- Saved searches as one-tap chips.
+- Version history (last 10 per note) with restore.
+- Share a note as a PNG card.

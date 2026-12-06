@@ -57,6 +57,9 @@ export function Toast() {
             {toast.label}
           </button>
         )}
+        {toast.extra?.map((x) => (
+          <button key={x.label} className="rounded-lg border border-bg/40 px-2 py-0.5 text-xs" onClick={() => { x.run(); hide(); }}>{x.label}</button>
+        ))}
         {toast.sticky && !toast.undo && <button aria-label="Dismiss" onClick={hide}>✕</button>}
       </div>
     </div>

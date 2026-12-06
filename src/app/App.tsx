@@ -15,12 +15,13 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Tour, useTour } from './Tour';
 import { initPWA } from '../features/pwa/pwa';
 import { createNote } from '../db/queries';
-import { fireDue, fireDuePeople } from '../features/reminders/reminders';
+import { SNOOZES, fireDue, fireDuePeople, snoozeReminder } from '../features/reminders/reminders';
 import { loadIndicFonts } from '../lib/fonts';
 import { useTimer, loadTimerPrefs } from '../features/study/timer';
 import { AreasScreen } from './AreasScreen';
 const EventsScreen = lazy(() => import('../features/events/EventsScreen').then((m) => ({ default: m.EventsScreen })));
 const StudyScreen = lazy(() => import('../features/study/StudyScreen').then((m) => ({ default: m.StudyScreen })));
+const CalendarScreen = lazy(() => import('../features/calendar/CalendarScreen').then((m) => ({ default: m.CalendarScreen })));
 const MoneyScreen = lazy(() => import('../features/money/MoneyScreen').then((m) => ({ default: m.MoneyScreen })));
 const JobsScreen = lazy(() => import('../features/jobs/JobsScreen').then((m) => ({ default: m.JobsScreen })));
 const HealthScreen = lazy(() => import('../features/health/HealthScreen').then((m) => ({ default: m.HealthScreen })));
@@ -106,7 +107,10 @@ function Shell() {
   useEffect(() => {
     const run = () => void fireDue((n) => {
       haptic(100);
-      showToast(`🔔 ${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), { label: 'Open', sticky: true });
+      showToast(`🔔 ${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), {
+        label: 'Open', sticky: true,
+        extra: SNOOZES.map((s) => ({ label: `Snooze ${s.label}`, run: () => void snoozeReminder(n, s.ms()) })),
+      });
     });
     const runPeople = () => void fireDuePeople((p) => {
       haptic(100);
@@ -151,6 +155,7 @@ function Shell() {
         <Route path="/areas" element={<AreasScreen />} />
         <Route path="/events" element={<EventsScreen />} />
         <Route path="/study" element={<StudyScreen />} />
+        <Route path="/calendar" element={<CalendarScreen />} />
         <Route path="/money" element={<MoneyScreen />} />
         <Route path="/jobs" element={<JobsScreen />} />
         <Route path="/work" element={<WorkScreen />} />

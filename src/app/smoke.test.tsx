@@ -1,5 +1,5 @@
-import { Suspense, lazy } from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Suspense, lazy } from 'react';
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { db } from '../db/db';
 import { ErrorBoundary } from '../components/ErrorBoundary';

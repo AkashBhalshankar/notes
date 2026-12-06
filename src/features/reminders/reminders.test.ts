@@ -68,3 +68,14 @@ describe('spaced revision', () => {
     expect(await fireDuePeople(() => {}, 500)).toBe(0);
   });
 });
+
+import { SNOOZES } from './reminders';
+describe('SNOOZES', () => {
+  it('offers 10 min, 1 hr and tomorrow 9 am', () => {
+    expect(SNOOZES.map((s) => s.label)).toEqual(['10 min', '1 hr', 'Tomorrow']);
+    expect(SNOOZES[0].ms()).toBe(600_000);
+    const t = new Date(Date.now() + SNOOZES[2].ms());
+    expect(t.getHours()).toBe(9);
+    expect(SNOOZES[2].ms()).toBeGreaterThan(0);
+  });
+});

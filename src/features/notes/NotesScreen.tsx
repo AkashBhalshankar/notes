@@ -14,6 +14,7 @@ import { haptic } from '../../lib/haptics';
 import { allTags, filterNotes, groupPinned, type SortKey, type View } from './filter';
 import { NoteGrid } from './NoteGrid';
 import { NoteCard } from './NoteCard';
+import { SavedSearches } from './SavedSearches';
 
 const SORTS: [SortKey, string][] = [['manual', 'Manual'], ['edited', 'Last edited'], ['created', 'Created'], ['color', 'Color'], ['az', 'A to Z']];
 const EMPTY: Record<View, [string, string, string]> = {
@@ -176,6 +177,7 @@ export function NotesScreen({ view }: { view: View }) {
               className="shrink-0 rounded-full border border-line bg-card px-3 py-1.5 text-sm">
               {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
+            {view === 'notes' && <SavedSearches />}
             {notebooks.map((nb) => (
               <Chip key={nb.id} active={ui.notebookId === nb.id} onClick={() => ui.setNotebook(ui.notebookId === nb.id ? undefined : nb.id)}>
                 {nb.emoji} {nb.name}

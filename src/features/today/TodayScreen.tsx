@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { format, formatDistanceToNowStrict } from 'date-fns';
+import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Note } from '../../db/types';
@@ -63,7 +64,7 @@ export function TodayScreen() {
     <div className="px-3 pb-32 pt-3">
       <div className="mb-4">
         <h1 className="text-xl font-semibold">Today</h1>
-        <p className="text-sm text-muted">{format(now, 'EEEE, d MMMM')}</p>
+        <p className="text-sm text-muted">{format(now, 'EEEE, d MMMM')} · <Link to="/calendar" className="underline">Calendar</Link></p>
       </div>
       <div className="mb-6"><QuickAdd /></div>
 
