@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Folder, HardDrive, Palette, PenLine, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -94,7 +94,7 @@ export function SettingsScreen() {
   return (
     <div className="px-3 pb-32">
       <div className="mb-3 flex items-center gap-1">
-        <Link to="/" aria-label="Back to notes" className="tap">â†</Link>
+        <Link to="/" aria-label="Back to notes" className="tap">←</Link>
         <h1 className="text-xl font-semibold">Settings</h1>
       </div>
 
@@ -103,7 +103,7 @@ export function SettingsScreen() {
           {install ? (
             <button className="w-full py-3 text-left font-medium text-accent" onClick={() => void promptInstall()}>Install app</button>
           ) : (
-            <p className="py-3 text-sm">To install on iPhone or iPad: tap Share, then â€œAdd to Home Screenâ€.</p>
+            <p className="py-3 text-sm">To install on iPhone or iPad: tap Share, then “Add to Home Screen”.</p>
           )}
         </Section>
       )}
@@ -139,6 +139,15 @@ export function SettingsScreen() {
         <Row label="Reduce transparency"><input type="checkbox" aria-label="Reduce transparency" checked={ui.reduceTransparency} onChange={(e) => ui.setPref('reduceTransparency', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <div className="row py-3">
+          <p className="mb-2">Colour palette</p>
+          <div role="radiogroup" aria-label="Colour palette" className="flex flex-wrap gap-2.5">
+            {([['default', 'Original', 'conic-gradient(#ffe86a, #ffbfe3, #b9f3c8, #b8e0ff, #ffe86a)'], ['sunset', 'Sunset', 'linear-gradient(135deg,#ffd8a8,#ff9fb8)'], ['ocean', 'Ocean', 'linear-gradient(135deg,#cdeeff,#5fc0f0)'],
+              ['forest', 'Forest', 'linear-gradient(135deg,#d8f0c8,#6fcf8f)'], ['lilac', 'Lilac', 'linear-gradient(135deg,#e6dcff,#b399ff)'], ['candy', 'Candy', 'linear-gradient(135deg,#ffc2e6,#c2f0ff)'], ['mono', 'Mono', 'linear-gradient(135deg,#f2f2f2,#9a9a9a)']] as const).map(([k, name, bg]) => (
+              <button key={k} type="button" role="radio" aria-checked={ui.palette === k} aria-label={name} title={name} onClick={() => ui.setPref('palette', k)} className="palette-dot press" style={{ background: bg }} />
+            ))}
+          </div>
+        </div>
         <Row label="Sound style" hint="Used for taps, delete and archive sounds">
           <select aria-label="Sound style" className={select} value={ui.soundPack} onChange={(e) => { ui.setPref('soundPack', e.target.value as 'paper' | 'soft' | 'retro'); setTimeout(() => blip('done'), 60); }}>
             <option value="paper">Paper</option><option value="soft">Soft</option><option value="retro">Retro arcade</option>
@@ -178,8 +187,8 @@ export function SettingsScreen() {
             <li key={nb.id} className="flex items-center gap-1">
               <span>{nb.emoji}</span>
               <input aria-label="Notebook name" defaultValue={nb.name} onBlur={(e) => e.target.value.trim() && void renameNotebook(nb.id, e.target.value.trim())} className={`${select} min-w-0 flex-1 text-sm`} />
-              <button aria-label="Move up" disabled={i === 0} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, -1)}>â†‘</button>
-              <button aria-label="Move down" disabled={i === notebooks.length - 1} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, 1)}>â†“</button>
+              <button aria-label="Move up" disabled={i === 0} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, -1)}>↑</button>
+              <button aria-label="Move down" disabled={i === notebooks.length - 1} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, 1)}>↓</button>
               <button aria-label="Delete notebook" className="tap" onClick={() => { void askConfirm(`Delete notebook "${nb.name}"? Its notes are kept.`, { ok: 'Delete' }).then((ok) => { if (ok) void deleteNotebook(nb.id); }); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
             </li>
           ))}
@@ -219,7 +228,7 @@ export function SettingsScreen() {
       )}
 
       <Section title="Templates">
-        <Link to="/templates" className="flex items-center justify-between py-3">Create and edit templates<span aria-hidden>â€º</span></Link>
+        <Link to="/templates" className="flex items-center justify-between py-3">Create and edit templates<span aria-hidden>›</span></Link>
       </Section>
 
       <Section title="Expense and shopping categories" fold>
@@ -237,7 +246,7 @@ export function SettingsScreen() {
           ))}
         </ul>
         <div className="flex gap-2 pb-3">
-          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void saveCategories([...cats, { id: nanoid(6), name: 'New category', icon: 'ðŸ“¦', keywords: [] }])}>Add category</button>
+          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void saveCategories([...cats, { id: nanoid(6), name: 'New category', icon: '📦', keywords: [] }])}>Add category</button>
           <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { void askConfirm('Reset categories to the defaults?', { ok: 'Reset' }).then((ok) => { if (ok) void saveCategories(DEFAULT_CATEGORIES); }); }}>Reset to defaults</button>
         </div>
       </Section>
@@ -246,7 +255,7 @@ export function SettingsScreen() {
         <img src="/icons/icon-192.png" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-md" />
         <p className="mt-2 text-xl font-black"><Wordmark /></p>
         <p className="hand-text text-sm text-muted">{TAGLINE}</p>
-        <p className="text-xs text-muted">{APP_NAME} Â· works offline Â· your notes stay on this device</p>
+        <p className="text-xs text-muted">{APP_NAME} · works offline · your notes stay on this device</p>
       </section>
 
       <Section title="Storage and privacy">

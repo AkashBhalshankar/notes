@@ -34,3 +34,13 @@ export const FRAMES: [NonNullable<import('../../db/types').Note['frame']> | '', 
 export const STAMPS: [NonNullable<import('../../db/types').Note['stamp']> | '', string][] = [['', 'None'], ['done', 'DONE'], ['urgent', 'URGENT'], ['idea', 'IDEA']];
 export const MOOD_EMOJI = ['😴', '😕', '😌', '😄', '🤩'];
 export const COVERS = ['linear-gradient(135deg,#7cc4ff,#b79cff 60%,#ff8ccd)', 'linear-gradient(135deg,#ffd86b,#ff8a65)', 'linear-gradient(135deg,#7be0a8,#3fb0c9)', 'linear-gradient(135deg,#ff9ac8,#ffd0a0)', 'linear-gradient(135deg,#2a3b7a,#7a4fb5)'];
+
+/** Soft two-tone card backgrounds. A note holds one by index. */
+export const GRADS: [string, string][] = [
+  ['Peach', 'linear-gradient(160deg, #ffe3d1, #ffc9d9)'], ['Sky', 'linear-gradient(160deg, #d9ecff, #c9f0ff)'],
+  ['Mint', 'linear-gradient(160deg, #d8f7e3, #fff6c8)'], ['Lilac', 'linear-gradient(160deg, #e7dcff, #ffd9f2)'],
+  ['Sunset', 'linear-gradient(160deg, #ffd29a, #ff9fb8)'], ['Ocean', 'linear-gradient(160deg, #b9e4ff, #b9ffd9)'],
+];
+export const TITLE_FX: [NonNullable<import('../../db/types').Note['titleFx']> | '', string][] = [['', 'None'], ['neon', 'Neon'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['gradient', 'Gradient']];
+export const TITLE_EMOJI = ['⭐', '💡', '📌', '🔥', '❤️', '🎯', '📚', '🛒', '✈️', '🎂', '💰', '🧠', '🏠', '💼', '🎵', '🌱'];
+export const SIZES: [1 | 2 | 0, string][] = [[0, 'Normal'], [1, 'Large'], [2, 'Extra large']];

@@ -7,6 +7,7 @@ import { Highlight } from './highlight';
 import { Decorate } from './Decorate';
 import { fabIntent } from '../../../app/fabState';
 import { NoteLinkPicker } from './NoteLinkPicker';
+import { ReadMode } from './ReadMode';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadHandFonts } from '../../../lib/fonts';
 import Link from '@tiptap/extension-link';
@@ -94,7 +95,7 @@ function ColorPicker({ value, custom, onChange, onCustom }: { value: number; cus
   );
 }
 
-const FONTS: [FontKey, string][] = [['sans', 'Clean'], ['serif', 'Serif'], ['hand', 'Handwriting'], ['neat', 'Neat print'], ['messy', 'Messy script'], ['marker', 'Marker pen'], ['mono', 'Typewriter'], ['round', 'Rounded']];
+const FONTS: [FontKey, string][] = [['sans', 'Clean'], ['serif', 'Serif'], ['hand', 'Handwriting'], ['neat', 'Neat print'], ['messy', 'Messy script'], ['marker', 'Marker pen'], ['display', 'Bold display'], ['mono', 'Typewriter'], ['round', 'Rounded']];
 const PAPERS: [PaperStyle, string][] = [['plain', 'Plain'], ['ruled', 'Ruled'], ['grid', 'Graph'], ['dotted', 'Dotted'], ['crumple', 'Crumpled'], ['torn', 'Torn edge']];
 
 /** Wrapper loads the note, then mounts the editor once it exists. */
@@ -135,7 +136,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   // Draft lives in a ref so autosave never reads stale state.
   const draft = useRef<Note>(initial);
   const [ui, setUi] = useState({
-    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape, frame: initial.frame, stamp: initial.stamp, mood: initial.mood, cover: initial.cover, back: initial.back, place: initial.place, geo: initial.geo,
+    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape, frame: initial.frame, stamp: initial.stamp, mood: initial.mood, cover: initial.cover, grad: initial.grad, titleFx: initial.titleFx, size: initial.size, emoji: initial.emoji, back: initial.back, place: initial.place, geo: initial.geo,
     tags: initial.tags, notebookId: initial.notebookId, pinned: initial.pinned, home: initial.home,
     attachmentIds: initial.attachmentIds, remindAt: initial.remindAt, repeat: initial.repeat, locked: initial.locked,
   });
@@ -186,6 +187,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const [words, setWords] = useState(wordCount(initial.text));
   const [menu, setMenu] = useState(false);
   const [slash, setSlash] = useState<SlashState | null>(null);
+  const [reading, setReading] = useState(false);
   const [hint, setHint] = useState<{ start: number; top: number; left: number } | null>(null);
   const [tagInput, setTagInput] = useState('');
   const [inChecklist, setInChecklist] = useState(false);
@@ -225,7 +227,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       if (!lk) await recordVersion(await db.notes.get(d.id)); // keep the state we are about to overwrite
       await updateNote(d.id, {
         title: d.title, html, text, items, fields, kind: d.kind, color: d.color, customColor: d.customColor, font: d.font,
-        stickers: d.stickers, tape: d.tape, frame: d.frame, stamp: d.stamp, mood: d.mood, cover: d.cover, back: d.back, place: d.place, geo: d.geo, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
+        stickers: d.stickers, tape: d.tape, frame: d.frame, stamp: d.stamp, mood: d.mood, cover: d.cover, grad: d.grad, titleFx: d.titleFx, size: d.size, emoji: d.emoji, back: d.back, place: d.place, geo: d.geo, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
         locked: !!lk, attachmentIds: d.attachmentIds,
         // Only write reminder fields the user changed; the scheduler may have updated them meanwhile.
         ...(remDirty.current ? { remindAt: d.remindAt, repeat: d.repeat, remindFired: d.remindFired, spaced: d.spaced } : {}),
@@ -464,7 +466,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         <IconButton label="Close editor" onClick={() => void close()}><ArrowLeft size={20} aria-hidden /></IconButton>
         <input
           aria-label="Title" value={ui.title} placeholder="Title" onChange={(e) => patch({ title: e.target.value })}
-          className={`min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none f-${ui.font}`}
+          className={`min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none f-${ui.font} ${ui.titleFx ? `fx-${ui.titleFx}` : ''}`}
         />
         <button className="ios-only press px-3 py-2 text-[17px] font-semibold text-accent" onClick={() => void close()}>Done</button>
         <IconButton label={focusMode ? 'Leave focus mode' : 'Focus mode'} active={focusMode} onClick={() => setFocusMode(!focusMode)}>{focusMode ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}</IconButton>
@@ -494,6 +496,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
                 }],
                 ['Copy as text', async () => showToast((await copyText(draft.current.text)) ? 'Copied' : 'Copy failed')],
                 ['Copy with formatting', async () => showToast((await copyText(draft.current.text, draft.current.html)) ? 'Copied' : 'Copy failed')],
+                ['Reading mode', () => setReading(true)],
                 ...(!ui.locked ? [['Version history', async () => { await flush(); setHistModal(true); }] as [string, () => void]] : []),
                 ['Share and export…', () => setShareSheet(true)],
               ].map(([label, fn]) => (
@@ -552,7 +555,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           className="w-20 bg-transparent text-xs outline-none placeholder:text-muted" />
       </div>
 
-      <div onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onClick={(e) => { const a = (e.target as HTMLElement).closest('a[data-note-id]'); if (a) { e.preventDefault(); void goNote(a.getAttribute('data-note-id')!); } }} className={`editor flex-1 overflow-y-auto px-4 pb-2 pt-0 text-base paper-${ui.paper} f-${ui.font}`}>
+      <div onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onClick={(e) => { const a = (e.target as HTMLElement).closest('a[data-note-id]'); if (a) { e.preventDefault(); void goNote(a.getAttribute('data-note-id')!); } }} className={`editor flex-1 overflow-y-auto px-4 pb-2 pt-0 text-base paper-${ui.paper} f-${ui.font}`} data-size={ui.size}>
         {editor && (
           <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }} className="flex overflow-hidden rounded-lg border border-line bg-card text-sm shadow-md">
             <button className="px-3 py-2 font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}>B</button>
@@ -574,6 +577,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           </div>
         )}
       </div>
+      {reading && <ReadMode title={ui.title} html={draft.current.html} font={ui.font} emoji={ui.emoji} onClose={() => setReading(false)} />}
       {linkAt && <NoteLinkPicker exceptId={initial.id} onPick={insertLink} onClose={() => setLinkAt(null)} />}
 
       {(tplSchema || tpl?.widgets) && !focusMode && (
@@ -692,3 +696,6 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     </m.div>
   );
 }
+
+
+

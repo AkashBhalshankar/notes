@@ -1,4 +1,4 @@
-﻿import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { Archive, History, CalendarDays, Compass, PanelsTopLeft, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
@@ -52,6 +52,8 @@ import { useTemplateSync } from '../features/templates/store';
 const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/whiteboard', 'Whiteboard', PanelsTopLeft], ['/timeline', 'Timeline', History], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
 const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
+
+const FRIENDLY = ['Hey, ', 'Psst: ', 'Friendly nudge: ', 'Time for: ', 'Don\u2019t forget: ', 'Quick one: '];
 
 function Shell() {
   const { theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
@@ -191,7 +193,7 @@ function Shell() {
   useEffect(() => {
     const run = () => void fireDue((n) => {
       haptic([120, 60, 120, 60, 200]); blip('done');
-      showToast(`ðŸ”” ${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), {
+      showToast(`🔔 ${FRIENDLY[Math.floor(Math.random() * FRIENDLY.length)]}${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), {
         label: 'Open', sticky: true,
         extra: SNOOZES.map((s) => ({ label: `Snooze ${s.label}`, run: () => void snoozeReminder(n, s.ms()) })),
       });
@@ -204,7 +206,7 @@ function Shell() {
       haptic(100); blip('done');
       if (lead === 0 && d.type === 'birthday') void import('../lib/burst').then((m) => m.burst(window.innerWidth / 2, window.innerHeight / 3));
       const when = lead === 0 ? 'today' : lead === 1 ? 'tomorrow' : `in ${lead} days`;
-      showToast(d.type === 'birthday' ? `ðŸŽ‚ ${d.title}'s birthday is ${when}` : `ðŸ“… ${d.title} is ${when}`, () => navigate('/calendar'), { label: 'Open', sticky: true });
+      showToast(d.type === 'birthday' ? `🎂 ${d.title}'s birthday is ${when}` : `📅 ${d.title} is ${when}`, () => navigate('/calendar'), { label: 'Open', sticky: true });
     });
     run(); runPeople(); runDates();
     const t = setInterval(() => { run(); runPeople(); runDates(); }, 15_000);
@@ -318,6 +320,7 @@ export default function App() {
   }, []);
   return ready ? <LazyMotion features={domMax} strict><MotionConfig reducedMotion={reduceMotionPref ? 'always' : 'user'}><BrowserRouter><Shell /></BrowserRouter></MotionConfig></LazyMotion> : null;
 }
+
 
 
 

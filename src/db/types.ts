@@ -1,5 +1,5 @@
 export type PaperStyle = 'plain' | 'ruled' | 'grid' | 'dotted' | 'crumple' | 'torn';
-export type FontKey = 'sans' | 'serif' | 'hand' | 'mono' | 'round' | 'neat' | 'messy' | 'marker';
+export type FontKey = 'sans' | 'serif' | 'hand' | 'mono' | 'round' | 'neat' | 'messy' | 'marker' | 'display';
 export type NoteKind =
   | 'text' | 'checklist' | 'event' | 'study' | 'formula' | 'exam' | 'jobapp'
   | 'meeting' | 'standup' | 'expense' | 'bill' | 'habit' | 'workout'
@@ -26,6 +26,10 @@ export interface Note {
   stamp?: 'done' | 'urgent' | 'idea'; // ink stamp pressed on the card
   mood?: number; // 0 tired .. 4 unreal
   cover?: string; // 'g0'..'g4' gradient, or 'photo' for the first photo
+  grad?: number; // index into GRADS: a soft two-tone background for the whole card
+  titleFx?: 'neon' | 'outline' | 'shadow' | 'gradient'; // effect on the title text
+  size?: 1 | 2; // larger text on the card: 1 large, 2 extra large
+  emoji?: string; // sits before the title
   back?: string; // text on the back of the note (tap the curl on the card to flip)
   pos?: { x: number; y: number }; // place on the whiteboard
   place?: string; // typed place, shown in exports
@@ -110,3 +114,4 @@ export interface DateItem {
   noteId?: string; // linked note
   createdAt: number;
 }
+

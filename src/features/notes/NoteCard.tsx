@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { m, useReducedMotion } from 'framer-motion';
@@ -12,7 +12,7 @@ import { formatINR } from '../../lib/format';
 import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, RotateCw, Square, Trash2 } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { useDrag } from './dragDrop';
-import { COVERS, MOOD_EMOJI, TAPES } from './tape';
+import { COVERS, GRADS, MOOD_EMOJI, TAPES } from './tape';
 import { loadHandFonts } from '../../lib/fonts';
 import { wasRestored } from '../../lib/restored';
 import { setOpenFrom } from '../../lib/openFrom';
@@ -127,7 +127,7 @@ export function NoteCard(p: Props) {
   const lines = (tpl?.schema ?? []).slice(0, 6).flatMap((f) => {
     const v = n.fields?.[f.id];
     if (v === undefined || v === '' || !['text', 'number', 'date', 'dropdown'].includes(f.type)) return [];
-    const shown = f.type === 'number' ? (f.unit === 'â‚¹' ? formatINR(Number(v)) : `${v}${f.unit ? ' ' + f.unit : ''}`)
+    const shown = f.type === 'number' ? (f.unit === '₹' ? formatINR(Number(v)) : `${v}${f.unit ? ' ' + f.unit : ''}`)
       : f.type === 'date' ? format(new Date(String(v) + 'T00:00:00'), 'd MMM yyyy') : String(v);
     return [`${f.label}: ${shown}`];
   }).slice(0, 3);
@@ -154,10 +154,10 @@ export function NoteCard(p: Props) {
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
-        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, '--age': age, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
+        style={{ ...noteTint(n), ...(n.grad !== undefined && !n.locked && GRADS[n.grad] ? { backgroundImage: GRADS[n.grad][1] } : null), '--i': Math.min(p.index, 8), '--tilt': tilt, '--age': age, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
           isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held || armedUi ? 'holding' : ''} ${fresh ? 'stick-in' : ''} ${restoredNow ? 'unfold-in' : ''}`}
-        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-trash={n.deletedAt !== undefined ? (left <= 3 ? 'last' : '') : undefined} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined}
+        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-trash={n.deletedAt !== undefined ? (left <= 3 ? 'last' : '') : undefined} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined} data-size={n.size && !p.compact ? n.size : undefined}
         onClick={(e) => { if (p.selecting) { p.onToggleSelect(n.id); return; } setOpenFrom(e.currentTarget.getBoundingClientRect()); p.onOpen(n); }}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
@@ -166,11 +166,11 @@ export function NoteCard(p: Props) {
       >
         {p.selecting && (
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${
-            p.selected ? 'tick-pop border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? 'âœ“' : ''}</span>
+            p.selected ? 'tick-pop border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
         )}
         {(n.paper === 'crumple' || n.paper === 'grid' || n.paper === 'dotted') && <span aria-hidden className="paper-fx" />}
         {n.frame === 'squiggle' && <span aria-hidden className="frame-squig" />}
-        {n.frame === 'corners' && <><span aria-hidden className="frame-corner" style={{ right: 8, top: 14 }}>â­</span><span aria-hidden className="frame-corner" style={{ left: 8, bottom: 6 }}>ðŸ’—</span></>}
+        {n.frame === 'corners' && <><span aria-hidden className="frame-corner" style={{ right: 8, top: 14 }}>⭐</span><span aria-hidden className="frame-corner" style={{ left: 8, bottom: 6 }}>💗</span></>}
         {coverStyle && !p.compact && <div aria-hidden className="card-cover" style={coverStyle} />}
         {n.pinned && !p.selecting && <><Pin aria-label="Pinned" size={14} className="pin-icon absolute right-2.5 top-2.5 rotate-45 text-accent" /><span aria-hidden className="pushpin" /></>}
         {!!n.stickers?.length && <span aria-hidden className="stickers">{n.stickers.slice(0, 3).map((s, i) => <span key={s} style={{ rotate: `${(i - 1) * 9}deg` }}>{s}</span>)}</span>}
@@ -178,7 +178,7 @@ export function NoteCard(p: Props) {
         {flipped && n.back ? <p className="whitespace-pre-line break-words text-base">{n.back}</p> : <>
         {tpl && !p.compact && <span className="badge mb-1.5">{tpl.name}</span>}
         {thumb && n.cover !== 'photo' && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
-        {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
+        {n.title && <h3 className={`mb-1 pr-5 text-base font-semibold leading-snug ${n.titleFx ? `fx-${n.titleFx}` : ''}`}>{n.emoji && !n.locked && <span aria-hidden className="mr-1">{n.emoji}</span>}<Hl text={n.title} q={p.query} /></h3>}
         {n.locked ? (
           <p className="flex items-center gap-1.5 text-sm text-muted"><span className="lock-snap"><Lock size={14} aria-hidden /></span>Locked note<span aria-hidden className="private-label">private</span></p>
         ) : items.length ? (
@@ -240,4 +240,5 @@ export function NoteCard(p: Props) {
     </div>
   );
 }
+
 

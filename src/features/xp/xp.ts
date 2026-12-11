@@ -12,7 +12,7 @@ export interface Progress {
 export const xpFor = (level: number) => 25 * level * (level - 1);
 export const levelOf = (xp: number) => Math.floor((1 + Math.sqrt(1 + (xp * 4) / 25)) / 2);
 
-const decorated = (n: Note) => !!(n.stickers?.length || n.tape || n.frame || n.stamp || n.mood !== undefined || n.cover);
+const decorated = (n: Note) => !!(n.stickers?.length || n.tape || n.frame || n.stamp || n.mood !== undefined || n.cover || n.grad !== undefined || n.titleFx || n.emoji);
 
 /** Everything is worked out from the notes themselves. Nothing extra is stored, so it can never drift. */
 export function progress(all: Note[], now = new Date()): Progress {
@@ -54,8 +54,18 @@ const QUOTES = [
 ];
 export const quoteFor = (d: Date) => QUOTES[(d.getFullYear() * 366 + d.getMonth() * 31 + d.getDate()) % QUOTES.length];
 
+const DAY_COLORS: { name: string; hex: string }[] = [
+  { name: 'Mango', hex: '#f5a623' }, { name: 'Sky', hex: '#4aa3ff' }, { name: 'Mint', hex: '#2fbf8a' }, { name: 'Rose', hex: '#ec5f8d' },
+  { name: 'Lilac', hex: '#9b7bff' }, { name: 'Coral', hex: '#ff6f61' }, { name: 'Lime', hex: '#8cc63f' }, { name: 'Ocean', hex: '#1a8fc4' },
+  { name: 'Saffron', hex: '#ff9933' }, { name: 'Plum', hex: '#9b3d8f' }, { name: 'Teal', hex: '#1aa6a6' }, { name: 'Sunrise', hex: '#ff8a5c' },
+  { name: 'Berry', hex: '#c2306a' }, { name: 'Sand', hex: '#d9b26f' },
+];
+/** One colour per day, so the app feels a little different each morning. */
+export const colorOfDay = (d: Date) => DAY_COLORS[(d.getFullYear() * 366 + d.getMonth() * 31 + d.getDate()) % DAY_COLORS.length];
+
 export const DAY_TEMPLATES: Record<'journal' | 'gratitude' | 'review', { title: (d: string) => string; html: string }> = {
   journal: { title: (d) => `Journal, ${d}`, html: '<p><strong>How was today?</strong></p><p></p><p><strong>One thing I learned</strong></p><p></p><p><strong>Tomorrow I will</strong></p><p></p>' },
   gratitude: { title: (d) => `Gratitude, ${d}`, html: '<p><strong>Three good things</strong></p><ol><li><p></p></li><li><p></p></li><li><p></p></li></ol><p><strong>Someone to thank</strong></p><p></p>' },
   review: { title: (d) => `Weekly review, week of ${d}`, html: '<p><strong>Wins</strong></p><ul><li><p></p></li></ul><p><strong>What slowed me down</strong></p><p></p><p><strong>Next week’s top 3</strong></p><ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p></p></li><li data-type="taskItem" data-checked="false"><p></p></li><li data-type="taskItem" data-checked="false"><p></p></li></ul>' },
 };
+

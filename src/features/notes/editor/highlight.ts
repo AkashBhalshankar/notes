@@ -1,8 +1,11 @@
 import { Mark, mergeAttributes } from '@tiptap/core';
 
+export type HlColor = 'yellow' | 'pink' | 'blue' | 'green' | 'orange';
+export const HL_COLORS: HlColor[] = ['yellow', 'pink', 'blue', 'green', 'orange'];
+
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
-    highlight: { toggleHighlight: (color: 'yellow' | 'pink') => ReturnType };
+    highlight: { toggleHighlight: (color: HlColor) => ReturnType };
   }
 }
 
@@ -26,3 +29,5 @@ export const Highlight = Mark.create({
     };
   },
 });
+
+

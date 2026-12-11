@@ -9,7 +9,7 @@ import { haptic } from '../../lib/haptics';
 import { getSetting } from '../../lib/settings';
 import { db } from '../../db/db';
 import { CountUp } from '../../components/Anim';
-import { DAY_TEMPLATES, progress, quoteFor } from '../xp/xp';
+import { DAY_TEMPLATES, colorOfDay, progress, quoteFor } from '../xp/xp';
 
 const LINES = {
   sleep: ['zzz… wake me tomorrow', 'shh, resting'],
@@ -90,11 +90,12 @@ function DayCard({ notes, now }: { notes: Note[]; now: Date }) {
     const n = pool[Math.floor(Math.random() * pool.length)];
     blip('zip'); haptic(10); showToast(`From ${format(n.createdAt, 'd MMM yyyy')}`); openEditor(n.id);
   };
+  const dayColor = colorOfDay(now);
   const chip = 'press flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium';
   return (
     <div>
-      <div key={format(now, 'yyyy-MM-dd')} className="month-flip rounded-2xl border border-dashed border-line bg-card/60 px-4 py-3 text-center">
-        <p className="text-[11px] font-semibold text-muted">QUOTE OF THE DAY</p>
+      <div key={format(now, 'yyyy-MM-dd')} className="month-flip rounded-2xl border border-dashed px-4 py-3 text-center" style={{ borderColor: dayColor.hex, background: `color-mix(in srgb, ${dayColor.hex} 14%, var(--card))` }}>
+        <p className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-muted"><i aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: dayColor.hex }} />COLOUR OF THE DAY: {dayColor.name.toUpperCase()}</p>
         <p className="mt-0.5 text-base hand-text">{quoteFor(now)}</p>
       </div>
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="Quick templates">

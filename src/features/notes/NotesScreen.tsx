@@ -1,4 +1,4 @@
-﻿import { CountdownStickies } from '../calendar/CountdownStickies';
+import { CountdownStickies } from '../calendar/CountdownStickies';
 import { useEffect, useMemo, useState } from 'react';
 import { Archive, ArchiveRestore, Folder, Hash, Palette, Pin, RotateCcw, Trash2, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -26,9 +26,9 @@ import { InstallCard, QuickAddBar, SearchPanel, rememberSearch } from './QuickBa
 
 const SORTS: [SortKey, string][] = [['manual', 'Manual'], ['edited', 'Last edited'], ['created', 'Created'], ['color', 'Color'], ['az', 'A to Z']];
 const EMPTY: Record<View, [string, string, string]> = {
-  notes: ['ðŸ“', 'Your wall is empty', 'Tap + to stick your first note on it.'],
-  archive: ['ðŸ—„', 'Archive is empty', 'Swipe a note sideways to archive it.'],
-  trash: ['ðŸ—‘', 'Trash is spotless', 'Deleted notes hang out here for 30 days, just in case.'],
+  notes: ['📝', 'Your wall is empty', 'Tap + to stick your first note on it.'],
+  archive: ['🗄', 'Archive is empty', 'Swipe a note sideways to archive it.'],
+  trash: ['🗑', 'Trash is spotless', 'Deleted notes hang out here for 30 days, just in case.'],
 };
 
 export function NotesScreen({ view }: { view: View }) {
@@ -321,7 +321,7 @@ export function NotesScreen({ view }: { view: View }) {
       )}
 
       {view === 'trash' && (
-        <p className="px-4 pt-6 text-center text-xs text-muted">Tap â‹¯ on a note to restore or delete it. Notes are removed after 30 days.</p>
+        <p className="px-4 pt-6 text-center text-xs text-muted">Tap ⋯ on a note to restore or delete it. Notes are removed after 30 days.</p>
       )}
     </div>
   );

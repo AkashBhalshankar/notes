@@ -1,4 +1,4 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { nanoid } from 'nanoid';
 import { db } from '../../db/db';
 import { haptic } from '../../lib/haptics';

@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { History, PanelsTopLeft, BookOpen, CalendarDays, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
 
 const AREAS: { to: string; icon: LucideIcon; name: string; hint: string }[] = [

@@ -1,4 +1,4 @@
-﻿import { format } from 'date-fns';
+import { format } from 'date-fns';
 import { useSetting } from '../../lib/settings';
 import { haptic } from '../../lib/haptics';
 import { dayKey } from '../study/stats';
@@ -13,7 +13,7 @@ export function HabitsToday() {
   const done = data.logs[day] ?? [];
   return (
     <section className="mb-5" aria-label="Habits for today">
-      <h2 className="mb-1.5 text-xs font-semibold text-muted">Habits for today Â· {done.length} of {data.items.length}</h2>
+      <h2 className="mb-1.5 text-xs font-semibold text-muted">Habits for today · {done.length} of {data.items.length}</h2>
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
         {data.items.map((h) => {
           const on = done.includes(h.id);
@@ -24,7 +24,7 @@ export function HabitsToday() {
                 <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={on} aria-label={`${h.name}, ${format(now, 'd MMMM')}`}
                   onChange={(e) => { haptic(); if (!on && s + 1 === 7) { const r = e.currentTarget.getBoundingClientRect(); void import('../../lib/burst').then((m) => m.burst(r.left, r.top)); } void save({ ...data, logs: toggleHabit(data.logs, day, h.id) }); }} />
                 <span className={`flex-1 ${on ? 'text-muted line-through' : ''}`}>{h.name}</span>
-                {s > 1 && <span className="text-xs text-muted">ðŸ”¥ {s}</span>}
+                {s > 1 && <span className="text-xs text-muted">🔥 {s}</span>}
               </label>
             </li>
           );

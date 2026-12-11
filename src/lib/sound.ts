@@ -1,4 +1,4 @@
-﻿let on = false;
+let on = false;
 let ctx: AudioContext | undefined;
 export const setSounds = (v: boolean) => { on = v; };
 let pack: 'paper' | 'soft' | 'retro' = 'paper';
