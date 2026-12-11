@@ -3,6 +3,8 @@ import { Archive, ArrowLeft, Bell, Maximize2, Minimize2, Check, ChevronDown, Mor
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
+import { Highlight } from './highlight';
+import { Decorate } from './Decorate';
 import Link from '@tiptap/extension-link';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
@@ -127,7 +129,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   // Draft lives in a ref so autosave never reads stale state.
   const draft = useRef<Note>(initial);
   const [ui, setUi] = useState({
-    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper,
+    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape,
     tags: initial.tags, notebookId: initial.notebookId, pinned: initial.pinned, home: initial.home,
     attachmentIds: initial.attachmentIds, remindAt: initial.remindAt, repeat: initial.repeat, locked: initial.locked,
   });
@@ -215,7 +217,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       if (!lk) await recordVersion(await db.notes.get(d.id)); // keep the state we are about to overwrite
       await updateNote(d.id, {
         title: d.title, html, text, items, fields, kind: d.kind, color: d.color, customColor: d.customColor, font: d.font,
-        paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
+        stickers: d.stickers, tape: d.tape, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
         locked: !!lk, attachmentIds: d.attachmentIds,
         // Only write reminder fields the user changed; the scheduler may have updated them meanwhile.
         ...(remDirty.current ? { remindAt: d.remindAt, repeat: d.repeat, remindFired: d.remindFired, spaced: d.spaced } : {}),
@@ -245,6 +247,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2] } }),
     Underline,
+    Highlight,
     Link.configure({ openOnClick: false, autolink: true }),
     TaskList,
     TaskItem.configure({ nested: false }),
@@ -460,6 +463,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           options={PAPERS.map(([k, l]) => ({ key: k, label: l, preview: <span className={`paper-${k} h-6 w-8 shrink-0 overflow-hidden rounded-md border border-line`} aria-hidden /> }))} />
         <DropPill label="Notebook" icon={<NotebookIcon />} value={ui.notebookId ?? ''} onChange={(k) => patch({ notebookId: k || undefined })}
           options={[{ key: '', label: 'None' }, ...notebooks.map((n) => ({ key: n.id, label: n.name }))]} />
+        <Decorate stickers={ui.stickers ?? []} tape={ui.tape ?? 0} onChange={(p) => patch(p)} />
       </div>}
       </div>
 

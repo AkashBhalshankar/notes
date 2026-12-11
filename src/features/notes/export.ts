@@ -57,26 +57,74 @@ export function noteToMarkdown(n: Note): string {
 export const exportTxt = (n: Note) => download(`${safeName(n)}.txt`, noteToText(n), 'text/plain;charset=utf-8');
 export const exportMd = (n: Note) => download(`${safeName(n)}.md`, noteToMarkdown(n), 'text/markdown;charset=utf-8');
 
+/** Print colours for the seven note colours (light palette, so paper prints well). */
+const PRINT_COLORS = ['#ffe86a', '#ffbfe3', '#ffd24d', '#b9f3c8', '#b8e0ff', '#d9ccff', '#ffd7b8'];
+const FONT_STACKS: Record<string, string> = {
+  sans: "system-ui, 'Segoe UI', sans-serif", serif: 'Georgia, serif', hand: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive",
+  mono: 'ui-monospace, Consolas, monospace', round: "ui-rounded, Nunito, 'Trebuchet MS', sans-serif",
+};
+interface PdfTheme { bg: string; fg: string; css: string }
+
+/** The colour, text colour, font and paper lines the user picked for a note. */
+function pdfTheme(n: Note): PdfTheme {
+  const bg = n.customColor && /^#[0-9a-f]{6}$/i.test(n.customColor) ? n.customColor : PRINT_COLORS[n.color] ?? PRINT_COLORS[0];
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+  const fg = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? (n.customColor ? '#2f261d' : '#16335a') : '#fdf8ee';
+  const line = fg === '#fdf8ee' ? 'rgba(255,255,255,0.28)' : 'rgba(59,110,190,0.4)';
+  let paper = '';
+  if (n.paper === 'ruled') paper = `padding:27px 32px 27px 64px;line-height:27px;background-image:linear-gradient(to right,transparent 46px,rgba(214,40,40,0.85) 46px,rgba(214,40,40,0.85) 48px,transparent 48px),linear-gradient(transparent 26px,${line} 26px);background-size:100% 100%,100% 27px;`;
+  else if (n.paper === 'grid') paper = `background-image:linear-gradient(${line} 1px,transparent 1px),linear-gradient(90deg,${line} 1px,transparent 1px);background-size:27px 27px;`;
+  else if (n.paper === 'dotted') paper = `background-image:radial-gradient(${line} 1.4px,transparent 1.5px);background-size:27px 27px;`;
+  return { bg, fg, css: `min-height:860px;background-color:${bg};color:${fg};font-family:${FONT_STACKS[n.font] ?? FONT_STACKS.sans};${paper}` };
+}
+
 const PDF_STYLE = 'position:fixed;left:-10000px;top:0;width:700px;padding:32px;background:#fff;color:#222;font:16px/1.6 system-ui,sans-serif';
 
-/** Render an element to a paged A4 PDF. It is drawn to a canvas first, so any script (Hindi, Telugu) prints correctly. Libraries load on demand. */
-async function elementToPdf(el: HTMLElement, filename: string) {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
-  el.style.cssText = PDF_STYLE;
+const MARGIN_TOP = 58;
+const MARGIN_BOTTOM = 52;
+
+/** The app icon as a data URL for the PDF header. Returns undefined when it cannot be loaded, so export still works offline or blocked. */
+async function loadLogo(): Promise<string | undefined> {
+  try {
+    const blob = await (await fetch('/icons/icon-192.png')).blob();
+    return await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(undefined); r.readAsDataURL(blob); });
+  } catch { return undefined; }
+}
+
+/** Render an element to a paged A4 PDF with a logo header and a page-numbered footer. It is drawn to a canvas first, so any script (Hindi, Telugu) prints correctly. Libraries load on demand. */
+async function elementToPdf(el: HTMLElement, filename: string, theme?: PdfTheme) {
+  const [{ default: html2canvas }, { jsPDF }, logo] = await Promise.all([import('html2canvas'), import('jspdf'), loadLogo()]);
+  el.style.cssText = PDF_STYLE + (theme ? `;${theme.css}` : '');
   document.body.appendChild(el);
   try {
-    const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff' });
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: theme?.bg ?? '#ffffff' });
     const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
-    const sliceH = Math.floor((pageH * canvas.width) / pageW);
-    for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
+    const bodyH = pageH - MARGIN_TOP - MARGIN_BOTTOM;
+    const sliceH = Math.floor((bodyH * canvas.width) / pageW);
+    const pages = Math.max(1, Math.ceil(canvas.height / sliceH));
+    const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    for (let page = 0; page < pages; page++) {
+      const y = page * sliceH;
       const part = document.createElement('canvas');
       part.width = canvas.width;
       part.height = Math.min(sliceH, canvas.height - y);
       part.getContext('2d')!.drawImage(canvas, 0, y, canvas.width, part.height, 0, 0, canvas.width, part.height);
       if (page) pdf.addPage();
-      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, Math.min(pageH, (part.height * pageW) / canvas.width));
+      if (theme) { pdf.setFillColor(theme.bg); pdf.rect(0, 0, pageW, pageH, 'F'); }
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, MARGIN_TOP, pageW, (part.height * pageW) / canvas.width);
+      // Header: logo and name on the left, hairline below.
+      if (logo) pdf.addImage(logo, 'PNG', 36, 18, 24, 24);
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.setTextColor(theme?.fg ?? '#282828');
+      pdf.text('A1Notes', logo ? 68 : 36, 35);
+      pdf.setDrawColor(210); pdf.setLineWidth(0.6);
+      pdf.line(36, 48, pageW - 36, 48);
+      // Footer: hairline, export date, page count.
+      pdf.line(36, pageH - 40, pageW - 36, pageH - 40);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(theme?.fg ?? '#787878');
+      pdf.text(`Exported from A1Notes · ${date}`, 36, pageH - 24);
+      pdf.text(`Page ${page + 1} of ${pages}`, pageW - 36, pageH - 24, { align: 'right' });
     }
     pdf.save(filename);
   } finally {
@@ -86,18 +134,26 @@ async function elementToPdf(el: HTMLElement, filename: string) {
 
 export async function exportPdf(n: Note) {
   const el = document.createElement('div');
+  const theme = pdfTheme(n);
+  const ruled = n.paper === 'ruled';
   if (n.title) {
     const title = document.createElement('h1');
     title.textContent = n.title;
-    title.style.cssText = 'font-size:26px;margin:0 0 12px';
+    title.style.cssText = ruled ? 'font-size:26px;margin:0;line-height:54px' : 'font-size:26px;margin:0 0 12px;line-height:1.3';
     el.append(title);
+  }
+  if (n.stickers?.length) {
+    const st = document.createElement('div');
+    st.textContent = n.stickers.join(' ');
+    st.style.cssText = ruled ? 'font-size:20px;margin:0;line-height:54px' : 'font-size:22px;margin:0 0 10px';
+    el.append(st);
   }
   const body = document.createElement('div');
   body.innerHTML = n.html; // already sanitized when saved
   body.querySelectorAll('ul,ol').forEach((l) => ((l as HTMLElement).style.paddingLeft = '24px'));
   body.querySelectorAll('li[data-type="taskItem"]').forEach((li) => ((li as HTMLElement).style.listStyle = 'none'));
   el.append(body);
-  await elementToPdf(el, `${safeName(n)}.pdf`);
+  await elementToPdf(el, `${safeName(n)}.pdf`, theme);
 }
 
 /** A text document (itinerary, list) as a PDF. */

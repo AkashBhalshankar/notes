@@ -81,3 +81,13 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Motion kept small and only on action: a new note sticks on, a deleted note peels off, a pinned note gets a pushpin, a ticked task gets a pen stroke, ticks and tab icons spring once, buttons press down. Nothing hovers or loops. Reduce motion switches it all off.
 - Last window confirm boxes (Jobs, Trips, Health, Money, Shop, Templates, image viewer, Settings, people) now use the in-app alert.
 - Friendlier copy on empty states, quick add and search.
+
+## Sticky look, notes feel
+- Today widgets: tasks left, note streak, main quest sticky, and a mood row saved per day.
+- Cards: page-curl corner, handwritten date stamp, up to 3 stickers, washi tape colours. Pick stickers and tape under Decorate in the editor.
+- Editor: highlighter button cycles yellow, pink, off.
+- Board layout (Settings, Layout): loose, overlapping notes with a bigger tilt.
+- Notebook chips are taped labels; titles and section heads get a hand-drawn underline.
+- PDF export: every page has the Notes logo header and a footer with export date and page number.
+- PDF export keeps the note's colour, font, paper (ruled with red margin, grid, dotted), highlights and stickers.
+- The app is now called A1Notes: browser title, install name, sidebar and header, tour, PDF header and footer, share cards, Android wrapper name.

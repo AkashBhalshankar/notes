@@ -107,7 +107,7 @@ export function SettingsScreen() {
         <div className="row flex items-center justify-between gap-3 py-3"><span>Theme</span>
           <Segmented label="Theme" value={ui.theme} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['sunset', 'Sunset']]} onChange={(v) => reveal(() => ui.setPref('theme', v))} /></div>
         <div className="row flex items-center justify-between gap-3 py-3"><span>Layout</span>
-          <Segmented label="Layout" value={ui.layout} options={[['grid', 'Grid'], ['list', 'List']]} onChange={(v) => ui.setPref('layout', v)} /></div>
+          <Segmented label="Layout" value={ui.layout} options={[['grid', 'Grid'], ['list', 'List'], ['board', 'Board']]} onChange={(v) => ui.setPref('layout', v)} /></div>
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
           <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>

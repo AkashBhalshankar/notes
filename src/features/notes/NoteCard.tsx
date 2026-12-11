@@ -12,6 +12,7 @@ import { formatINR } from '../../lib/format';
 import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, Square } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { useDrag } from './dragDrop';
+import { TAPES } from './tape';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -102,7 +103,7 @@ export function NoteCard(p: Props) {
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
-        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
+        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
           isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''} ${fresh ? 'stick-in' : ''}`}
         data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id}
@@ -117,6 +118,7 @@ export function NoteCard(p: Props) {
             p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
         )}
         {n.pinned && !p.selecting && <><Pin aria-label="Pinned" size={14} className="pin-icon absolute right-2.5 top-2.5 rotate-45 text-accent" /><span aria-hidden className="pushpin" /></>}
+        {!!n.stickers?.length && <span aria-hidden className="stickers">{n.stickers.slice(0, 3).map((s, i) => <span key={s} style={{ rotate: `${(i - 1) * 9}deg` }}>{s}</span>)}</span>}
         {tpl && !p.compact && <span className="badge mb-1.5">{tpl.name}</span>}
         {thumb && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
@@ -151,6 +153,7 @@ export function NoteCard(p: Props) {
             {n.tags.map((t) => <span key={t} className="badge">#{t}</span>)}
           </div>
         )}
+        {!p.compact && <p className="stamp" aria-hidden>{format(n.updatedAt, 'EEE d MMM').toLowerCase()}</p>}
         {p.onMenu && !p.selecting && (
           <button type="button" aria-label="Note actions"
             className="tap absolute bottom-0 right-0 text-muted"

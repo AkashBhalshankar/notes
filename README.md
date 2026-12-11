@@ -1,4 +1,4 @@
-# Notes
+# A1Notes
 
 Offline-first notes app (React + TypeScript + Vite + Dexie + TipTap), shipped as a website and installable PWA. Data stays in the browser (IndexedDB).
 

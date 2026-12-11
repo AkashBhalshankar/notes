@@ -51,7 +51,7 @@ async function draw(n: Pick<Note, 'title' | 'text' | 'color'>): Promise<Blob> {
   if (tl.length) y += 36;
   g.font = bodyFont; bl.forEach((l) => { g.fillText(l, PAD, y); y += 58; });
   g.font = '500 28px system-ui, sans-serif'; g.fillStyle = '#66584a';
-  g.fillText('Notes', PAD, H - PAD - 8);
+  g.fillText('A1Notes', PAD, H - PAD - 8);
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
   if (!blob) throw new Error('could not make image');
   return blob;

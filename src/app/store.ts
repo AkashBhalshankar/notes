@@ -9,7 +9,7 @@ export type Look = 'sticky' | 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' |
 export type TextSize = 'small' | 'medium' | 'large' | 'system';
 
 interface Prefs {
-  theme: ThemeMode; layout: 'grid' | 'list'; sort: SortKey; textSize: TextSize;
+  theme: ThemeMode; layout: 'grid' | 'list' | 'board'; sort: SortKey; textSize: TextSize;
   look: Look; accent: string; sounds: boolean; contrast: boolean; reduceMotion: boolean; reduceTransparency: boolean; installDismissed: boolean;
   haptics: boolean; headingPopup: boolean;
   backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;

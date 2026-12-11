@@ -27,11 +27,11 @@ export function IconButton({ label, onClick, children, active, disabled, classNa
   );
 }
 
-export function Chip({ children, active, onClick }: { children: ReactNode; active?: boolean; onClick?: () => void }) {
+export function Chip({ children, active, onClick, className = '' }: { children: ReactNode; active?: boolean; onClick?: () => void; className?: string }) {
   return (
     <button
       type="button" onClick={onClick}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${active ? 'border-accent bg-accent text-onaccent shadow-sm' : 'border-line bg-card'}`}
+      className={`${className} shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium ${active ? 'border-accent bg-accent text-onaccent shadow-sm' : 'border-line bg-card'}`}
     >
       {typeof children === 'string' ? children.replace(/^[^\p{L}\p{N}]+/u, '') : children}
     </button>

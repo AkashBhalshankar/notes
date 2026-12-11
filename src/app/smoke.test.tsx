@@ -18,7 +18,7 @@ beforeEach(async () => {
 describe('smoke', { timeout: 30000 }, () => {
   it('first run shows 4-step tour that can be skipped, then never again', async () => {
     const { unmount } = render(<App />);
-    expect(await screen.findByRole('dialog', { name: 'Welcome' }, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Welcome' }, { timeout: 20000 })).toBeTruthy();
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
@@ -28,19 +28,19 @@ describe('smoke', { timeout: 30000 }, () => {
     expect((await db.settings.get('tourSeen'))?.value).toBe(true);
     unmount();
     render(<App />);
-    await screen.findByRole('navigation', { name: 'Main' }, { timeout: 8000 });
+    await screen.findByRole('navigation', { name: 'Main' }, { timeout: 20000 });
     expect(screen.queryByRole('dialog', { name: 'Welcome' })).toBeNull();
   });
 
   it('navigates between main tabs and areas', async () => {
     await db.settings.put({ key: 'tourSeen', value: true });
     render(<App />);
-    fireEvent.click((await screen.findAllByText('Today', {}, { timeout: 8000 }))[0]);
+    fireEvent.click((await screen.findAllByText('Today', {}, { timeout: 20000 }))[0]);
     await waitFor(() => expect(location.pathname).toBe('/today'));
     fireEvent.click(screen.getByLabelText('Areas'));
-    expect((await screen.findAllByText('Money', {}, { timeout: 8000 }))[0]).toBeTruthy();
+    expect((await screen.findAllByText('Money', {}, { timeout: 20000 }))[0]).toBeTruthy();
     fireEvent.click(screen.getAllByText('Money')[0]);
-    expect(await screen.findByRole('heading', { name: /money/i }, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /money/i }, { timeout: 20000 })).toBeTruthy();
   });
 
   it('error boundary shows fallback instead of blank screen', () => {

@@ -79,6 +79,7 @@ function Shell() {
   useNudges(showToast);
 
   useEffect(() => { applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }); }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
+  useEffect(() => { document.documentElement.dataset.layout = layout; }, [layout]);
   useEffect(() => { if (indic) void loadIndicFonts(); }, [indic]);
   useEffect(() => {
     void loadTimerPrefs();

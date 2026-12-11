@@ -1,8 +1,8 @@
 {
   "packageId": "app.example.notes",
   "host": "YOUR-DOMAIN.pages.dev",
-  "name": "Notes",
-  "launcherName": "Notes",
+  "name": "A1Notes",
+  "launcherName": "A1Notes",
   "display": "standalone",
   "themeColor": "#f6f1e9",
   "navigationColor": "#f6f1e9",

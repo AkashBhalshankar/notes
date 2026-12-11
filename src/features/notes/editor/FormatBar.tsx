@@ -1,5 +1,5 @@
 import { useEditorState, type Editor } from '@tiptap/react';
-import { CheckSquare, List, ListOrdered, Quote, Redo2, Undo2 } from 'lucide-react';
+import { CheckSquare, Highlighter, List, ListOrdered, Quote, Redo2, Undo2 } from 'lucide-react';
 import { IconButton } from '../../../components/ui';
 
 /** Formatting bar above the keyboard. Heading buttons toggle back to normal text. */
@@ -8,7 +8,7 @@ export function FormatBar({ editor, onChecklist }: { editor: Editor; onChecklist
     editor,
     selector: ({ editor: e }) => ({
       h1: e.isActive('heading', { level: 1 }), h2: e.isActive('heading', { level: 2 }),
-      b: e.isActive('bold'), i: e.isActive('italic'), u: e.isActive('underline'),
+      b: e.isActive('bold'), i: e.isActive('italic'), u: e.isActive('underline'), hy: e.isActive('highlight', { color: 'yellow' }), hp: e.isActive('highlight', { color: 'pink' }),
       ul: e.isActive('bulletList'), ol: e.isActive('orderedList'), q: e.isActive('blockquote'),
       task: e.isActive('taskList'), undo: e.can().undo(), redo: e.can().redo(),
     }),
@@ -22,6 +22,10 @@ export function FormatBar({ editor, onChecklist }: { editor: Editor; onChecklist
             <IconButton className="!min-w-0 flex-1" label="Bold" active={s.b} onClick={run((c) => c.toggleBold())}><b>B</b></IconButton>
       <IconButton className="!min-w-0 flex-1" label="Italic" active={s.i} onClick={run((c) => c.toggleItalic())}><i>I</i></IconButton>
       <IconButton className="!min-w-0 flex-1" label="Underline" active={s.u} onClick={run((c) => c.toggleUnderline())}><u>U</u></IconButton>
+      <IconButton className="!min-w-0 flex-1" label={s.hy ? 'Highlighter, pink next' : s.hp ? 'Highlighter, off next' : 'Highlighter'} active={s.hy || s.hp}
+        onClick={run((c) => (s.hy ? c.toggleHighlight('pink') : s.hp ? c.unsetMark('highlight') : c.toggleHighlight('yellow')))}>
+        <Highlighter size={18} strokeWidth={1.75} style={s.hp ? { color: '#e0409c' } : s.hy ? { color: '#c79a00' } : undefined} />
+      </IconButton>
       <IconButton className="!min-w-0 flex-1" label="Bullets" active={s.ul} onClick={run((c) => c.toggleBulletList())}><List size={18} strokeWidth={1.75} /></IconButton>
       <IconButton className="!min-w-0 flex-1" label="Numbers" active={s.ol} onClick={run((c) => c.toggleOrderedList())}><ListOrdered size={18} strokeWidth={1.75} /></IconButton>
       <IconButton className="!min-w-0 flex-1" label="Quote" active={s.q} onClick={run((c) => c.toggleBlockquote())}><Quote size={18} strokeWidth={1.75} /></IconButton>

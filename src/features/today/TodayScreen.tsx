@@ -11,6 +11,7 @@ import { getTemplate, useTemplates } from '../templates/store';
 import { QuickAdd } from './QuickAdd';
 import { HabitsToday } from '../health/HabitsToday';
 import { buildToday, countdown, type FeedItem } from './feed';
+import { StickyWidgets } from './StickyWidgets';
 
 const name = (n: Note) => n.title || n.text.slice(0, 50) || 'Untitled';
 
@@ -44,6 +45,7 @@ export function TodayScreen() {
   const people = useLiveQuery(() => db.people.toArray(), []);
   const user = useTemplates((s) => s.user);
   const open = useUI((s) => s.openEditor);
+  const look = useUI((s) => s.look);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
@@ -82,6 +84,7 @@ export function TodayScreen() {
             strokeDashoffset={113.1 * (1 - (planned ? doneCount / planned : 0))} style={{ transition: 'stroke-dashoffset 0.5s var(--out)' }} />
         </svg>
       </div>
+      {look === 'sticky' && <StickyWidgets left={planned - doneCount} notes={notes ?? []} now={now} />}
       <div className="mb-6"><QuickAdd /></div>
 
       {data.reminders.length > 0 && (

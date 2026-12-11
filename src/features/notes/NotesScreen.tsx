@@ -205,7 +205,7 @@ export function NotesScreen({ view }: { view: View }) {
               options={SORTS.map(([k, l]) => ({ key: k, label: l }))} />
             {view === 'notes' && <SavedSearches />}
             {notebooks.map((nb) => (
-              <Chip key={nb.id} active={ui.notebookId === nb.id} onClick={() => ui.setNotebook(ui.notebookId === nb.id ? undefined : nb.id)}>
+              <Chip key={nb.id} className="nb-label" active={ui.notebookId === nb.id} onClick={() => ui.setNotebook(ui.notebookId === nb.id ? undefined : nb.id)}>
                 <span className="flex items-center gap-1.5"><NotebookIcon emoji={nb.emoji} />{nb.name}</span>
               </Chip>
             ))}

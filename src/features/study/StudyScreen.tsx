@@ -224,7 +224,7 @@ function Timer() {
 
 export function StudyScreen() {
   const [tab, setTab] = useState<Tab>('cards');
-  useEffect(() => { document.title = 'Study · Notes'; return () => { document.title = 'Notes'; }; }, []);
+  useEffect(() => { document.title = 'Study · A1Notes'; return () => { document.title = 'A1Notes'; }; }, []);
   return (
     <div className="px-3 pb-32 pt-3">
       <div className="mb-3 flex items-center gap-1">

@@ -20,6 +20,8 @@ export interface Note {
   fields?: Record<string, unknown>;
   color: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   customColor?: string; // any #rrggbb the user picked; wins over `color`
+  stickers?: string[]; // up to 3 emoji stickers shown on the card
+  tape?: number; // washi tape colour index; 0 or missing is clear tape
   font: FontKey;
   paper: PaperStyle;
   tags: string[];

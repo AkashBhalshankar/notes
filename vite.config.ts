@@ -31,8 +31,8 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'Notes',
-        short_name: 'Notes',
+        name: 'A1Notes',
+        short_name: 'A1Notes',
         description: 'Offline-first notes that feel like paper.',
         start_url: '/',
         scope: '/',
