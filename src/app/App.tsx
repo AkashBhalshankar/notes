@@ -34,6 +34,7 @@ import { useSpendAlert } from '../features/money/alert';
 import { useNudges } from '../features/work/data';
 import { haptic } from '../lib/haptics';
 import { reveal } from '../lib/viewTransition';
+import { AlertHost } from '../components/Alert';
 import { SidebarFolders } from './SidebarFolders';
 import { blip } from '../lib/sound';
 import { TodayScreen } from '../features/today/TodayScreen';
@@ -212,7 +213,7 @@ function Shell() {
           {navIdx >= 0 && <div aria-hidden className="pointer-events-none absolute inset-y-1 left-1.5 right-1.5"><div className="nav-slider" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${navIdx * 100}%)` }} /></div>}
           {NAV.map(([to, label, Icon]) => (
             <NavLink key={to} to={to} end className={({ isActive }) => `tap flex-1 flex-col py-1 text-[11px] ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
-              <><Icon {...ICON} />{label}</>
+              <><Icon {...ICON} strokeWidth={navIdx >= 0 && NAV[navIdx][0] === to ? 2.4 : 1.5} />{label}</>
             </NavLink>
           ))}
         </div>
@@ -228,6 +229,7 @@ function Shell() {
       <ErrorBoundary label="The editor hit a problem." onReset={() => openEditor(undefined)}><Suspense fallback={null}><AnimatePresence>{editingId && <EditorSheet key={editingId} id={editingId} onClose={() => openEditor(undefined)} />}</AnimatePresence></Suspense></ErrorBoundary>
       {fab && <Gallery onClose={() => setFab(false)} />}
       <Toast />
+      <AlertHost />
       {tour.show && <Tour onClose={tour.close} />}
     </div>
   );

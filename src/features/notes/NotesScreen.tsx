@@ -15,6 +15,7 @@ import { allTags, filterNotes, groupByAge, groupPinned, type SortKey, type View 
 import { NoteGrid } from './NoteGrid';
 import { NoteCard } from './NoteCard';
 import { SavedSearches } from './SavedSearches';
+import { askConfirm } from '../../components/Alert';
 import { TrashBin } from './dragDrop';
 import { QuickAddBar, SearchPanel, rememberSearch } from './QuickBars';
 
@@ -127,7 +128,7 @@ export function NotesScreen({ view }: { view: View }) {
 
   const menuItems = (n: Note): [string, () => void][] =>
     view === 'trash'
-      ? [['Restore', () => void restoreFromTrash([n.id])], ['Delete forever', () => { if (confirm('Delete this note forever?')) void deleteForever([n.id]); }]]
+      ? [['Restore', () => void restoreFromTrash([n.id])], ['Delete forever', () => { void askConfirm('Delete this note forever?', { ok: 'Delete' }).then((ok) => { if (ok) void deleteForever([n.id]); }); }]]
       : [
           ['Select', () => ui.toggleSelect(n.id)],
           [n.pinned ? 'Unpin' : 'Pin to top', () => void bulkUpdate([n.id], { pinned: !n.pinned })],
@@ -163,7 +164,7 @@ export function NotesScreen({ view }: { view: View }) {
             ) : (
               <>
                 <IconButton label="Restore" onClick={() => { void restoreFromTrash(selected); ui.clearSelection(); }}><RotateCcw size={18} aria-hidden /></IconButton>
-                <IconButton label="Delete forever" onClick={() => { if (confirm(`Delete ${selected.length} notes forever?`)) { void deleteForever(selected); ui.clearSelection(); } }}><Trash2 size={18} aria-hidden /></IconButton>
+                <IconButton label="Delete forever" onClick={() => { void askConfirm(`Delete ${selected.length} notes forever?`, { ok: 'Delete' }).then((ok) => { if (ok) { void deleteForever(selected); ui.clearSelection(); } }); }}><Trash2 size={18} aria-hidden /></IconButton>
               </>
             )}
           </div>
@@ -206,9 +207,11 @@ export function NotesScreen({ view }: { view: View }) {
           </div>
           {view === 'trash' && notes.length > 0 && (
             <button className="tint press px-3.5 py-1.5 text-sm font-medium text-accent" disabled={emptying} onClick={() => {
-              if (!confirm('Empty trash? This cannot be undone.')) return;
-              setEmptying(true); haptic(20);
-              setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
+              void askConfirm('Empty trash? This cannot be undone.', { ok: 'Empty' }).then((ok) => {
+                if (!ok) return;
+                setEmptying(true); haptic(25);
+                setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
+              });
             }}><Trash2 size={14} aria-hidden />Empty trash</button>
           )}
         </div>

@@ -7,7 +7,7 @@ import Link from '@tiptap/extension-link';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
-import { m, useReducedMotion } from 'framer-motion';
+import { animate, m, useMotionValue, useReducedMotion } from 'framer-motion';
 import { lazy, Suspense } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '../../../db/db';
@@ -152,6 +152,21 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const galRef = useRef<HTMLInputElement>(null);
   const [notebooks, setNotebooks] = useState<{ id: string; name: string }[]>([]);
   const [typing, setTyping] = useState(false);
+  // Swipe in from the left edge to go back, with the sheet following the finger.
+  const backX = useMotionValue(0);
+  const backStart = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const onBackStart = (e: React.TouchEvent) => { const t = e.touches[0]; backStart.current = { x: t.clientX, y: t.clientY, on: t.clientX < 28 }; };
+  const onBackMove = (e: React.TouchEvent) => {
+    const s = backStart.current; if (!s?.on) return;
+    const t = e.touches[0]; const dx = t.clientX - s.x;
+    if (Math.abs(t.clientY - s.y) > dx) { s.on = false; backX.set(0); return; }
+    backX.set(Math.max(0, dx));
+  };
+  const onBackEnd = () => {
+    if (!backStart.current?.on) return;
+    backStart.current = null;
+    if (backX.get() > 110) void close(); else void animate(backX, 0, { type: 'spring', stiffness: 400, damping: 38 });
+  };
   const [focusMode, setFocusMode] = useState(false);
   const [extrasOpen, toggleExtras] = useOpen('editor-extras', false);
   const [optsOpen, toggleOpts] = useOpen('editor-options');
@@ -383,14 +398,15 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       initial={reduce ? false : { y: '100%' }} animate={{ y: 0 }} exit={reduce ? undefined : { y: '100%' }}
       transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
       className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[900px] flex-col overflow-hidden bg-bg shadow-md xl:left-auto xl:right-0 xl:mx-0 xl:w-[min(780px,54vw)] xl:max-w-none xl:border-l xl:border-line xl:shadow-2xl"
-      style={noteTint(ui)}
+      style={{ ...noteTint(ui), x: backX }} onTouchStart={onBackStart} onTouchMove={onBackMove} onTouchEnd={onBackEnd}
     >
-      <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
+      <header className="editor-head flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close editor" onClick={() => void close()}><ArrowLeft size={20} aria-hidden /></IconButton>
         <input
           aria-label="Title" value={ui.title} placeholder="Title" onChange={(e) => patch({ title: e.target.value })}
           className={`min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none f-${ui.font}`}
         />
+        <button className="ios-only press px-3 py-2 text-[17px] font-semibold text-accent" onClick={() => void close()}>Done</button>
         <IconButton label={focusMode ? 'Leave focus mode' : 'Focus mode'} active={focusMode} onClick={() => setFocusMode(!focusMode)}>{focusMode ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}</IconButton>
         <IconButton label={draft.current.archived ? 'Unarchive' : 'Archive'} onClick={() => void act('archive')}><Archive size={18} aria-hidden /></IconButton>
         <IconButton label="Move to trash" onClick={() => void act('trash')}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>

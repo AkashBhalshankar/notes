@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Briefcase, X, Check, ChevronDown, Folder, House } from 'lucide-react';
 import { useUI } from '../app/store';
+import { haptic } from '../lib/haptics';
 
 /** Background and readable text colour for a note, honouring a custom colour. */
 export function noteTint(n: { color: number; customColor?: string }): { background: string; color?: string } {
@@ -110,6 +111,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
+  useEffect(() => { haptic(8); }, []);
   return (
     <div className="backdrop-in fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
@@ -180,6 +182,19 @@ export function AnimatedNumber({ value }: { value: number }) {
     return () => cancelAnimationFrame(raf);
   }, [value]);
   return <span className="tabular-nums">{shown}</span>;
+}
+
+/** iOS-style segmented control with a sliding thumb. */
+export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const i = Math.max(0, options.findIndex(([k]) => k === value));
+  return (
+    <div role="radiogroup" aria-label={label} className="seg" style={{ '--n': options.length, '--i': i } as React.CSSProperties}>
+      <span className="seg-thumb" aria-hidden />
+      {options.map(([k, l]) => (
+        <button key={k} type="button" role="radio" aria-checked={k === value} onClick={() => onChange(k)} className="seg-btn">{l}</button>
+      ))}
+    </div>
+  );
 }
 
 export interface DropOption { key: string; label: string; className?: string; preview?: ReactNode }

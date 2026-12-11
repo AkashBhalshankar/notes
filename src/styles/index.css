@@ -307,3 +307,20 @@ header input[placeholder='Title']:focus, header input:focus { text-shadow: 0 0 1
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238a8a8e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E"); }
 input.outline-none:focus-visible, select.outline-none:focus-visible, textarea.outline-none:focus-visible { outline: none; }
 .qa:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* Segmented control */
+.seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 9%, var(--bg)); }
+.seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); transform: translateX(calc(var(--i) * 100%)); border-radius: 7px; background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 0.5px var(--line); transition: transform 0.3s var(--out); }
+.seg-btn { position: relative; z-index: 1; padding: 4px 12px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.seg-btn[aria-checked='true'] { font-weight: 600; }
+
+/* iOS editor, grouped lists, dark elevation */
+.ios-only { display: none; }
+:root[data-look='ios'] .ios-only { display: inline-flex; }
+:root[data-look='ios'] .editor-head { backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 0.5px 0 var(--line); position: relative; z-index: 2; }
+:root[data-look='ios'] .editor-head input[aria-label='Title'] { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; }
+:root[data-look='ios'] .rounded-2xl.border.border-line.bg-card { border-radius: 12px; border-width: 0.5px; }
+:root[data-look='ios'] .divide-y > * + * { border-color: var(--line); border-top-width: 0.5px; }
+:root[data-look='ios'][data-theme='dark'] .soft-card .soft-card, :root[data-look='ios'][data-theme='dark'] .panel { background: #2c2c2e; }
+.alert-box { animation: alert-in 0.25s var(--out); }
+@keyframes alert-in { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }

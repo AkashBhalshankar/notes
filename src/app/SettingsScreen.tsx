@@ -11,8 +11,10 @@ import type { Category } from '../db/types';
 import { nanoid } from 'nanoid';
 import { DEFAULT_STYLES, PLACEHOLDERS, type PostStyle } from '../features/events/post';
 import { loadPostSettings, savePostHashtags, savePostSignature, savePostStyles } from '../features/events/postSettings';
+import { Segmented } from '../components/ui';
+import { askConfirm } from '../components/Alert';
 import { reveal } from '../lib/viewTransition';
-import { loadPrefs, useUI, type Look, type TextSize, type ThemeMode } from './store';
+import { loadPrefs, useUI, type Look } from './store';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -102,8 +104,10 @@ export function SettingsScreen() {
               <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-medium text-onaccent">Accent</span></div>
           </div>
         </div>
-        <Row label="Theme"><select value={ui.theme} onChange={(e) => { const v = e.target.value as ThemeMode; reveal(() => ui.setPref('theme', v)); }} className={select}>
-          <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></Row>
+        <div className="row flex items-center justify-between gap-3 py-3"><span>Theme</span>
+          <Segmented label="Theme" value={ui.theme} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} onChange={(v) => reveal(() => ui.setPref('theme', v))} /></div>
+        <div className="row flex items-center justify-between gap-3 py-3"><span>Layout</span>
+          <Segmented label="Layout" value={ui.layout} options={[['grid', 'Grid'], ['list', 'List']]} onChange={(v) => ui.setPref('layout', v)} /></div>
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
           <option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
@@ -118,8 +122,8 @@ export function SettingsScreen() {
         </Row>
         <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
-        <Row label="Text size"><select value={ui.textSize} onChange={(e) => ui.setPref('textSize', e.target.value as TextSize)} className={select}>
-          <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></Row>
+        <div className="row flex items-center justify-between gap-3 py-3"><span>Text size</span>
+          <Segmented label="Text size" value={ui.textSize} options={[['small', 'S'], ['medium', 'M'], ['large', 'L']]} onChange={(v) => ui.setPref('textSize', v)} /></div>
         <Row label="Welcome tour"><button className={select} onClick={() => ui.setPref('tourSeen', false)}>Show again</button></Row>
       </Section>
 
@@ -148,7 +152,7 @@ export function SettingsScreen() {
               <input aria-label="Notebook name" defaultValue={nb.name} onBlur={(e) => e.target.value.trim() && void renameNotebook(nb.id, e.target.value.trim())} className={`${select} min-w-0 flex-1 text-sm`} />
               <button aria-label="Move up" disabled={i === 0} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, -1)}>↑</button>
               <button aria-label="Move down" disabled={i === notebooks.length - 1} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, 1)}>↓</button>
-              <button aria-label="Delete notebook" className="tap" onClick={() => { if (confirm(`Delete notebook "${nb.name}"? Its notes are kept.`)) void deleteNotebook(nb.id); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+              <button aria-label="Delete notebook" className="tap" onClick={() => { void askConfirm(`Delete notebook "${nb.name}"? Its notes are kept.`, { ok: 'Delete' }).then((ok) => { if (ok) void deleteNotebook(nb.id); }); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
             </li>
           ))}
         </ul>
