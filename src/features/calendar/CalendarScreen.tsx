@@ -99,7 +99,7 @@ export function CalendarScreen() {
       </div>
       <p className="mb-2 text-center text-xs text-muted">{summary}</p>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted" aria-hidden>{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
-      <div className="mt-1 grid grid-cols-7 gap-1" role="grid" aria-label={format(month, 'MMMM yyyy')}>
+      <div key={format(month, 'yyyy-MM')} className="month-flip mt-1 grid grid-cols-7 gap-1" role="grid" aria-label={format(month, 'MMMM yyyy')}>
         {days.map((d) => {
           const k = dayKey(d), ev = noteEvents[k] ?? [], dv = dated[k] ?? [], hv = holidays[k] ?? [], busy = ev.length + dv.length >= 4;
           const kinds = [...new Set([...ev.filter((e) => !e.done).map((e) => e.kind as CalKind | 'plan' | 'holiday'), ...dv.map((x) => (x.type === 'plan' ? 'plan' : 'birthday') as CalKind | 'plan'), ...(hv.length ? ['holiday' as const] : [])])].slice(0, 4);

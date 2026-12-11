@@ -145,3 +145,42 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 ## Sticky header
 - The A1Notes logo and the icon menu stay pinned at the top of every screen while you scroll. The bar is nearly solid, so content no longer shows through. Tapping the logo goes to Notes.
 - On Notes, the search and filter row sticks under the top bar instead of covering it.
+
+## Fan-arc + button
+- The + button is sunset orange and fans five quick starts out in a quarter circle: Note, List, Voice (new note that starts voice typing), Plan (opens the plan sheet) and Pads (the full template gallery). Tap the scrim, press Escape or tap the × to close.
+
+## Motion, sound and delete
+- Hold a note and drag it well below where it started (mostly straight down) to delete it. The bin lights up with "Release to delete". Dropping on the bin still works, and Undo stays in the toast.
+- New delete animation in every look: the note scrunches into a ball, shakes, and is tossed to the bottom of the screen in a puff of paper bits, with a paper-crunch sound and a vibration pattern.
+- New synthesized sounds (no audio files): crunch for delete, swish for archive, thunk for pin, sparkle when a checklist is fully ticked. Sounds are now on by default for new installs; existing installs keep their Settings choice.
+- Ticking the last box of a checklist plays a sparkle and a small confetti burst.
+- A held note sways gently. The streak flame flickers.
+- The desk light follows the time of day: warm morning, neutral daytime, dusky evening, cool night. Off in dark themes.
+- The sticker picker gets a seasonal pack (Diwali, Holi, Winter, Monsoon or Summer).
+
+
+## More motion
+- Archive: the note folds in half and slides toward the tab bar before it is archived, with a swish.
+- Restore (from Trash, from Archive, or Undo): the note unfolds and floats back up.
+- Empty trash: a thunk and a puff of paper bits as the bin empties.
+- Reminders: the alert rings like an alarm (shake, buzz pattern and chime). A birthday today also throws confetti.
+- Voice typing: the Listening pill pulses and shows a live sound wave.
+- Locked notes: the padlock snaps shut when the card appears.
+- Today: the greeting types itself out and the streak count rolls up. The streak flame flickers.
+- Calendar: the month grid flips in when you change month.
+- Search: matched words flash once.
+- All of these are skipped when reduced motion is on.
+
+## Cool and smooth
+- Opening a note: the editor now grows out of the card you tapped instead of sliding up from the bottom.
+- Notes glide to their new places when others are added, removed, pinned or filtered.
+- Swipe left or right on empty space to move between Notes, Today, Archive and Trash. Swipe in from the left edge to go back.
+- Shake the phone while the Undo toast is showing to undo the last delete or archive.
+- Pull down a lot further than for refresh (the icon turns into +) to start a new note.
+- Tap the logo five times for a surprise.
+- Tilt the phone and pins and stickers drift slightly. Pins get a slow shine. Stickers drop on with a bounce.
+- A small ink dot flicks off the caret while you type. Optional sparkle trail behind the mouse on desktop (Settings, Sparkle trail).
+- Today: soft rain when your mood is low, a sun glow when it is high.
+- Confetti when a focus session ends and when a habit reaches a 7-day streak.
+- Buttons press down slightly when tapped.
+- All of these are skipped when reduced motion is on.

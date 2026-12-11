@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Folder, HardDrive, Palette, PenLine, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -92,7 +92,7 @@ export function SettingsScreen() {
   return (
     <div className="px-3 pb-32">
       <div className="mb-3 flex items-center gap-1">
-        <Link to="/" aria-label="Back to notes" className="tap">←</Link>
+        <Link to="/" aria-label="Back to notes" className="tap">â†</Link>
         <h1 className="text-xl font-semibold">Settings</h1>
       </div>
 
@@ -101,7 +101,7 @@ export function SettingsScreen() {
           {install ? (
             <button className="w-full py-3 text-left font-medium text-accent" onClick={() => void promptInstall()}>Install app</button>
           ) : (
-            <p className="py-3 text-sm">To install on iPhone or iPad: tap Share, then “Add to Home Screen”.</p>
+            <p className="py-3 text-sm">To install on iPhone or iPad: tap Share, then â€œAdd to Home Screenâ€.</p>
           )}
         </Section>
       )}
@@ -146,6 +146,7 @@ export function SettingsScreen() {
         <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Tag new notes with my location" hint="Asks your phone for permission. Stays on this device, shown in exports only if you agree"><input type="checkbox" aria-label="Tag new notes with my location" checked={ui.geoNew} onChange={(e) => ui.setPref('geoNew', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Sparkle trail" hint="Desktop only. A little sparkle follows the mouse"><input type="checkbox" aria-label="Sparkle trail" checked={ui.trail} onChange={(e) => ui.setPref('trail', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Show holidays on the calendar" hint="Fixed-date Indian days such as Republic Day. Festivals that follow the moon are not included"><input type="checkbox" aria-label="Show holidays on the calendar" checked={ui.festivals} onChange={(e) => ui.setPref('festivals', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Vibration feedback" hint="Android Chrome only"><input type="checkbox" checked={ui.haptics} onChange={(e) => ui.setPref('haptics', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
       </Section>
@@ -167,8 +168,8 @@ export function SettingsScreen() {
             <li key={nb.id} className="flex items-center gap-1">
               <span>{nb.emoji}</span>
               <input aria-label="Notebook name" defaultValue={nb.name} onBlur={(e) => e.target.value.trim() && void renameNotebook(nb.id, e.target.value.trim())} className={`${select} min-w-0 flex-1 text-sm`} />
-              <button aria-label="Move up" disabled={i === 0} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, -1)}>↑</button>
-              <button aria-label="Move down" disabled={i === notebooks.length - 1} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, 1)}>↓</button>
+              <button aria-label="Move up" disabled={i === 0} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, -1)}>â†‘</button>
+              <button aria-label="Move down" disabled={i === notebooks.length - 1} className="tap disabled:opacity-30" onClick={() => void moveNotebook(nb.id, 1)}>â†“</button>
               <button aria-label="Delete notebook" className="tap" onClick={() => { void askConfirm(`Delete notebook "${nb.name}"? Its notes are kept.`, { ok: 'Delete' }).then((ok) => { if (ok) void deleteNotebook(nb.id); }); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
             </li>
           ))}
@@ -208,7 +209,7 @@ export function SettingsScreen() {
       )}
 
       <Section title="Templates">
-        <Link to="/templates" className="flex items-center justify-between py-3">Create and edit templates<span aria-hidden>›</span></Link>
+        <Link to="/templates" className="flex items-center justify-between py-3">Create and edit templates<span aria-hidden>â€º</span></Link>
       </Section>
 
       <Section title="Expense and shopping categories" fold>
@@ -226,7 +227,7 @@ export function SettingsScreen() {
           ))}
         </ul>
         <div className="flex gap-2 pb-3">
-          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void saveCategories([...cats, { id: nanoid(6), name: 'New category', icon: '📦', keywords: [] }])}>Add category</button>
+          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void saveCategories([...cats, { id: nanoid(6), name: 'New category', icon: 'ðŸ“¦', keywords: [] }])}>Add category</button>
           <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { void askConfirm('Reset categories to the defaults?', { ok: 'Reset' }).then((ok) => { if (ok) void saveCategories(DEFAULT_CATEGORIES); }); }}>Reset to defaults</button>
         </div>
       </Section>
@@ -235,7 +236,7 @@ export function SettingsScreen() {
         <img src="/icons/icon-192.png" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-md" />
         <p className="mt-2 text-xl font-black"><Wordmark /></p>
         <p className="hand-text text-sm text-muted">{TAGLINE}</p>
-        <p className="text-xs text-muted">{APP_NAME} · works offline · your notes stay on this device</p>
+        <p className="text-xs text-muted">{APP_NAME} Â· works offline Â· your notes stay on this device</p>
       </section>
 
       <Section title="Storage and privacy">
@@ -251,3 +252,4 @@ export function SettingsScreen() {
     </div>
   );
 }
+

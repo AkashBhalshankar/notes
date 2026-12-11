@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { nanoid } from 'nanoid';
 import { db } from '../../db/db';
 import { haptic } from '../../lib/haptics';
@@ -39,6 +39,7 @@ export const useTimer = create<TimerState>((set, get) => ({
     if (finished === 'focus') {
       const now = Date.now();
       void db.studySessions.add({ id: nanoid(), subject: s.subject.trim(), minutes: s.focusMin, at: now, day: dayKey(now) });
+      void import('../../lib/burst').then((m) => m.burst(innerWidth / 2, innerHeight / 3));
       useUI.getState().showToast(`Focus session done: ${s.focusMin} min logged. Time for a break.`);
     } else useUI.getState().showToast('Break over. Ready for the next session?');
   },
@@ -48,3 +49,4 @@ export async function loadTimerPrefs() {
   const v = (await db.settings.get('pomodoro'))?.value as Partial<TimerState> | undefined;
   if (v) useTimer.setState({ focusMin: v.focusMin ?? 25, breakMin: v.breakMin ?? 5, goal: v.goal ?? 120, subject: v.subject ?? '', left: ms(v.focusMin ?? 25) });
 }
+

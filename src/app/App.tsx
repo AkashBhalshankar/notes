@@ -1,9 +1,11 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+﻿import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
+import { AnimatePresence, LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { Archive, CalendarDays, Compass, PanelsTopLeft, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
+import { FabMenu } from './FabMenu';
+import { DateSheet } from '../features/calendar/DateSheet';
 import { Toast, IconButton, PageSkeleton, Wordmark } from '../components/ui';
 import { NotesScreen, startNote } from '../features/notes/NotesScreen';
 const loadEditor = () => import('../features/notes/editor/EditorSheet').then((m) => ({ default: m.EditorSheet }));
@@ -36,7 +38,8 @@ import { haptic } from '../lib/haptics';
 import { reveal } from '../lib/viewTransition';
 import { AlertHost } from '../components/Alert';
 import { SidebarFolders } from './SidebarFolders';
-import { blip } from '../lib/sound';
+import { blip, primeAudio } from '../lib/sound';
+import { Motion } from './Motion';
 import { TodayScreen } from '../features/today/TodayScreen';
 const TemplatesScreen = lazy(() => import('../features/templates/TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })));
 import { Gallery } from '../features/templates/Gallery';
@@ -62,6 +65,8 @@ function Shell() {
   const showToast = useUI((s) => s.showToast);
   const launched = useRef(false);
   const [fab, setFab] = useState(false);
+  const [fabMenu, setFabMenu] = useState(false);
+  const [planSheet, setPlanSheet] = useState(false);
   useTemplateSync();
   // Warm the editor chunk once the app is idle so the first note opens instantly.
   useEffect(() => {
@@ -92,16 +97,24 @@ function Shell() {
     return () => mq.removeEventListener('change', h);
   }, [theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
 
-  // Pull down from the top of a screen to refresh it.
+  // Tap the logo five times for a surprise.
+  const taps = useRef({ n: 0, t: 0 });
+  const logoTap = () => {
+    const q = taps.current; q.n = Date.now() - q.t < 900 ? q.n + 1 : 1; q.t = Date.now();
+    if (q.n >= 5) { q.n = 0; haptic([20, 40, 20, 40, 60]); blip('sparkle'); showToast('You found it. Go write something great'); void import('../lib/burst').then((m) => { m.burst(innerWidth / 2, 60); m.burst(innerWidth / 4, 120); m.burst((innerWidth * 3) / 4, 120); }); }
+  };
+
+  // Pull down from the top of a screen to refresh it. Pull a lot further to start a new note.
   const [pull, setPull] = useState(0);
   const [spin, setSpin] = useState(false);
   useEffect(() => {
     let y0 = -1;
-    const start = (e: TouchEvent) => { y0 = window.scrollY <= 0 && !document.querySelector('[role="dialog"]') ? e.touches[0].clientY : -1; };
+    const start = (e: TouchEvent) => { y0 = window.scrollY <= 0 && !(e.target as Element)?.closest?.('article[data-note-id]') && !document.querySelector('[role="dialog"]') ? e.touches[0].clientY : -1; };
     const move = (e: TouchEvent) => { if (y0 < 0) return; const d = e.touches[0].clientY - y0; setPull(d > 0 ? Math.min(90, d * 0.45) : 0); };
     const end = () => {
       setPull((p) => {
-        if (p > 38) { haptic(10); setSpin(true); window.dispatchEvent(new Event('app-refresh')); setTimeout(() => setSpin(false), 700); }
+        if (p >= 86) { haptic([10, 30, 20]); blip('pop'); void startNote('text'); }
+        else if (p > 38) { haptic(10); setSpin(true); window.dispatchEvent(new Event('app-refresh')); setTimeout(() => setSpin(false), 700); }
         return 0;
       });
       y0 = -1;
@@ -114,9 +127,31 @@ function Shell() {
 
   // Tick feedback for every checkbox in the app.
   useEffect(() => {
-    const h = (e: Event) => { if ((e.target as HTMLInputElement)?.type === 'checkbox') { haptic(8); blip('tick'); } };
+    primeAudio();
+    const h = (e: Event) => {
+      const box = e.target as HTMLInputElement;
+      if (box?.type !== 'checkbox') return;
+      haptic(8); blip('tick');
+      // Last box of a checklist ticked: small celebration.
+      const list = box.closest('ul[data-type="taskList"]');
+      if (box.checked && list && !list.querySelector('input[type="checkbox"]:not(:checked)')) {
+        const r = box.getBoundingClientRect();
+        setTimeout(() => { blip('sparkle'); haptic([15, 30, 15]); void import('../lib/burst').then((m) => m.burst(r.left + r.width / 2, r.top + r.height / 2)); }, 120);
+      }
+    };
     document.addEventListener('change', h);
     return () => document.removeEventListener('change', h);
+  }, []);
+
+  // Desk light follows the clock: warm morning, neutral day, dusky evening, dark night.
+  useEffect(() => {
+    const set = () => {
+      const h = new Date().getHours();
+      document.documentElement.dataset.tod = h < 6 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'evening' : 'night';
+    };
+    set();
+    const t = setInterval(set, 600_000);
+    return () => clearInterval(t);
   }, []);
 
   // PWA: service worker toasts, launch shortcuts (?new=), share target, weekly backup nudge. Runs once.
@@ -151,8 +186,8 @@ function Shell() {
   // Reminders: check every 15 s while open, and again whenever the tab becomes visible.
   useEffect(() => {
     const run = () => void fireDue((n) => {
-      haptic(100);
-      showToast(`🔔 ${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), {
+      haptic([120, 60, 120, 60, 200]); blip('done');
+      showToast(`ðŸ”” ${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), {
         label: 'Open', sticky: true,
         extra: SNOOZES.map((s) => ({ label: `Snooze ${s.label}`, run: () => void snoozeReminder(n, s.ms()) })),
       });
@@ -162,9 +197,10 @@ function Shell() {
       showToast(`Follow up with ${p.name}`, () => p.eventNoteId && openEditor(p.eventNoteId), { label: 'Open', sticky: true });
     });
     const runDates = () => void fireDueDates((d, lead) => {
-      haptic(100);
+      haptic(100); blip('done');
+      if (lead === 0 && d.type === 'birthday') void import('../lib/burst').then((m) => m.burst(window.innerWidth / 2, window.innerHeight / 3));
       const when = lead === 0 ? 'today' : lead === 1 ? 'tomorrow' : `in ${lead} days`;
-      showToast(d.type === 'birthday' ? `🎂 ${d.title}'s birthday is ${when}` : `📅 ${d.title} is ${when}`, () => navigate('/calendar'), { label: 'Open', sticky: true });
+      showToast(d.type === 'birthday' ? `ðŸŽ‚ ${d.title}'s birthday is ${when}` : `ðŸ“… ${d.title} is ${when}`, () => navigate('/calendar'), { label: 'Open', sticky: true });
     });
     run(); runPeople(); runDates();
     const t = setInterval(() => { run(); runPeople(); runDates(); }, 15_000);
@@ -201,7 +237,7 @@ function Shell() {
       <div className="min-w-0 flex-1">
       <div aria-hidden className="h-[calc(env(safe-area-inset-top)+3rem)] lg:hidden" />
       <div className={`fixed inset-x-0 top-0 z-20 flex h-[calc(env(safe-area-inset-top)+3rem)] items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 lg:sticky lg:inset-x-auto lg:h-auto ${scrolled ? 'hdr-scrolled' : ''}`}>
-        <Link to="/" aria-label="A1Notes home" className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-xl' : 'text-2xl'}`}><Wordmark /></Link>
+        <Link to="/" aria-label="A1Notes home" onClick={logoTap} className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-xl' : 'text-2xl'}`}><Wordmark /></Link>
         <div className="ml-auto flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
           <IconButton label={`Theme: ${theme}`} onClick={() => reveal(() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light'), window.innerWidth - 100, 28)}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>
@@ -245,16 +281,13 @@ function Shell() {
         </div>
       </nav>
 
-      {!editingId && (
-        <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 sm:right-[max(1rem,calc(50%-434px))] lg:hidden">
-          <button aria-label="New note" aria-haspopup="dialog" onClick={() => setFab(true)}
-            className="fab press flex h-14 w-14 items-center justify-center rounded-full bg-accent text-onaccent"><Plus size={28} strokeWidth={2} aria-hidden className={`transition-transform duration-200 ${fab ? 'rotate-45' : ''}`} /></button>
-        </div>
-      )}
+      {!editingId && <FabMenu open={fabMenu} setOpen={setFabMenu} onPads={() => setFab(true)} onPlan={() => setPlanSheet(true)} />}
 
       <ErrorBoundary label="The editor hit a problem." onReset={() => openEditor(undefined)}><Suspense fallback={null}><AnimatePresence>{editingId && <EditorSheet key={editingId} id={editingId} onClose={() => openEditor(undefined)} />}</AnimatePresence></Suspense></ErrorBoundary>
       {fab && <Gallery onClose={() => setFab(false)} />}
+      {planSheet && <DateSheet type="plan" onClose={() => setPlanSheet(false)} />}
       <Toast />
+      <Motion />
       <AlertHost />
       {(pull > 4 || spin) && <div aria-hidden className="pull-dot" style={{ transform: `translate(-50%, ${spin ? 28 : pull - 18}px)`, opacity: spin ? 1 : Math.min(1, pull / 40) }}><RefreshCw size={18} className={spin ? 'animate-spin' : ''} style={spin ? undefined : { transform: `rotate(${pull * 4}deg)` }} /></div>}
       {tour.show && <Tour onClose={tour.close} />}
@@ -274,5 +307,8 @@ export default function App() {
       setReady(true);
     })().catch(() => setReady(true));
   }, []);
-  return ready ? <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion={reduceMotionPref ? 'always' : 'user'}><BrowserRouter><Shell /></BrowserRouter></MotionConfig></LazyMotion> : null;
+  return ready ? <LazyMotion features={domMax} strict><MotionConfig reducedMotion={reduceMotionPref ? 'always' : 'user'}><BrowserRouter><Shell /></BrowserRouter></MotionConfig></LazyMotion> : null;
 }
+
+
+

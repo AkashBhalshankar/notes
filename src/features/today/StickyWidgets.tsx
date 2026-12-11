@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Note } from '../../db/types';
 import { streakDays } from './streak';
+import { CountUp } from '../../components/Anim';
 import { dailyPrompt, weeklyRecap } from './recap';
 
 const MOODS = [['😴', 'tired'], ['😕', 'meh'], ['😌', 'chill'], ['😄', 'good'], ['🤩', 'unreal']] as const;
@@ -34,10 +35,11 @@ export function StickyWidgets({ left, notes, now }: { left: number; notes: Note[
   const recap = useMemo(() => weeklyRecap(notes, now), [notes, now]);
   return (
     <div className="mb-4 space-y-2.5" aria-label="Today widgets">
+      {mood !== undefined && mood !== 2 && <div aria-hidden className={`weather ${mood <= 1 ? 'weather-rain' : 'weather-sun'}`} />}
       <div className="grid grid-cols-2 gap-2.5">
         <div className="soft-card press p-3"><p className="text-[11px] font-bold text-muted">TODAY</p><p className="text-3xl font-black leading-none">{left}<span className="ml-1 text-sm font-bold">left</span></p>
           <p className="mt-1 text-xs hand-text">{left === 0 ? 'all done, go touch grass' : 'you got this'}</p></div>
-        <div className="soft-card press p-3"><p className="text-[11px] font-bold text-muted">STREAK</p><p className="text-3xl font-black leading-none">{streak}<span className="ml-1 text-sm font-bold">{streak === 1 ? 'day' : 'days'}</span></p>
+        <div className="soft-card press p-3"><p className="text-[11px] font-bold text-muted">STREAK{streak > 0 && <span aria-hidden className="flame ml-1">🔥</span>}</p><p className="text-3xl font-black leading-none"><CountUp value={streak} /><span className="ml-1 text-sm font-bold">{streak === 1 ? 'day' : 'days'}</span></p>
           <p className="mt-1 text-xs hand-text">{streak === 0 ? 'write one note to start' : 'don’t break it'}</p></div>
       </div>
       <div className="sticky-quest relative px-4 pb-3 pt-5">

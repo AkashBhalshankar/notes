@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Note } from '../../db/types';
 import { AnimatedNumber, EmptyState } from '../../components/ui';
+import { Typed } from '../../components/Anim';
 import { useUI } from '../../app/store';
 import { completeReminder, snoozeReminder } from '../reminders/reminders';
 import { getTemplate, useTemplates } from '../templates/store';
@@ -90,7 +91,7 @@ export function TodayScreen() {
     <div className="px-3 pb-32 pt-3">
       <div className="hero mb-4 flex items-center justify-between gap-4 p-5">
         <div className="min-w-0">
-          <p className="text-sm text-muted">{now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'}</p>
+          <p className="text-sm text-muted"><Typed text={now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'} /></p>
           <h1 className="text-3xl font-semibold leading-tight">{format(now, 'EEEE')}</h1>
           <p className="text-sm text-muted">{format(now, 'd MMMM yyyy')} · <Link to="/calendar" className="text-accent underline">Calendar</Link></p>
           <p className="mt-2 text-xs text-muted">{planned === 0 ? 'Nothing scheduled' : <><AnimatedNumber value={doneCount} /> of {planned} reminders done</>}</p>

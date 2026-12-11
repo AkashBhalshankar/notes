@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+﻿import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { m, useReducedMotion } from 'framer-motion';
@@ -9,11 +9,13 @@ import { format } from 'date-fns';
 import { useAttachmentUrl } from '../media/useAttachmentUrl';
 import { getTemplate } from '../templates/store';
 import { formatINR } from '../../lib/format';
-import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, RotateCw, Square } from 'lucide-react';
+import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, RotateCw, Square, Trash2 } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { useDrag } from './dragDrop';
 import { COVERS, MOOD_EMOJI, TAPES } from './tape';
 import { loadHandFonts } from '../../lib/fonts';
+import { wasRestored } from '../../lib/restored';
+import { setOpenFrom } from '../../lib/openFrom';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -23,6 +25,7 @@ interface Props {
   note: Note; index: number; query: string; selecting: boolean; selected: boolean;
   sortable: boolean; compact?: boolean;
   onOpen: (n: Note) => void; onToggleSelect: (id: string) => void;
+  onSwipeDelete?: (n: Note) => void;
   onSwipe?: (n: Note) => void; onSwipePin?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
 }
 
@@ -49,8 +52,40 @@ export function NoteCard(p: Props) {
     : n.cover === 'photo' ? (thumb ? { backgroundImage: `url(${thumb})` } : undefined)
     : { background: COVERS[Number(n.cover.slice(1))] ?? COVERS[0] };
 
-  const tilt = ((n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % 5 - 2) * 0.7;
+  // Press, then pull straight down to delete (lists without drag-to-reorder). A native, non-passive listener
+  // is needed so the page does not scroll while the card follows the finger.
+  const cardRef = useRef<HTMLElement>(null);
+  const [dy, setDy] = useState(0);
+  const [armedUi, setArmedUi] = useState(false); // ready to pull: shows the ring
+  const pull = useRef({ armed: false, y0: 0, x0: 0, timer: 0, dy: 0 });
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !p.onSwipeDelete || p.selecting) return;
+    const q = pull.current;
+    const down = (e: TouchEvent) => { q.armed = false; q.dy = 0; q.y0 = e.touches[0].clientY; q.x0 = e.touches[0].clientX; window.clearTimeout(q.timer); q.timer = window.setTimeout(() => { q.armed = true; haptic(10); setArmedUi(true); }, 150); };
+    const move = (e: TouchEvent) => {
+      const my = e.touches[0].clientY - q.y0, mx = e.touches[0].clientX - q.x0;
+      if (!q.armed) { if (Math.abs(my) > 10 || Math.abs(mx) > 10) window.clearTimeout(q.timer); return; }
+      if (my <= 0 || Math.abs(mx) > my) return;
+      e.preventDefault();
+      q.dy = my; setDy(my);
+    };
+    const up = () => {
+      window.clearTimeout(q.timer);
+      const go = q.armed && q.dy > 110;
+      q.armed = false; q.dy = 0; setDy(0); setArmedUi(false);
+      if (go && !document.querySelector(`article[data-note-id="${n.id}"][data-crumple]`)) p.onSwipeDelete?.(n);
+    };
+    el.addEventListener('touchstart', down, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+    return () => { window.clearTimeout(q.timer); el.removeEventListener('touchstart', down); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', up); el.removeEventListener('touchcancel', up); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.onSwipeDelete, p.sortable, p.selecting, n]);
+
+  const tilt =((n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % 5 - 2) * 0.7;
   const fresh = Date.now() - n.createdAt < 2500;
+  const [restoredNow] = useState(() => wasRestored(n.id));
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform), transition,
     zIndex: isDragging ? 20 : undefined, touchAction: 'pan-y',
@@ -88,7 +123,7 @@ export function NoteCard(p: Props) {
   const lines = (tpl?.schema ?? []).slice(0, 6).flatMap((f) => {
     const v = n.fields?.[f.id];
     if (v === undefined || v === '' || !['text', 'number', 'date', 'dropdown'].includes(f.type)) return [];
-    const shown = f.type === 'number' ? (f.unit === '₹' ? formatINR(Number(v)) : `${v}${f.unit ? ' ' + f.unit : ''}`)
+    const shown = f.type === 'number' ? (f.unit === 'â‚¹' ? formatINR(Number(v)) : `${v}${f.unit ? ' ' + f.unit : ''}`)
       : f.type === 'date' ? format(new Date(String(v) + 'T00:00:00'), 'd MMM yyyy') : String(v);
     return [`${f.label}: ${shown}`];
   }).slice(0, 3);
@@ -104,17 +139,22 @@ export function NoteCard(p: Props) {
           {dx < 0 ? <Archive size={22} style={{ transform: `scale(${Math.abs(dx) > 90 ? 1.25 : 1})`, transition: 'transform .15s' }} /> : <Pin size={22} style={{ transform: `scale(${dx > 90 ? 1.25 : 1})`, transition: 'transform .15s' }} />}
         </div>
       )}
-      <m.article
+      {dy > 0 && (
+        <div aria-hidden className="absolute inset-x-0 bottom-3 top-0 flex items-end justify-center rounded-2xl pb-3 text-white" style={{ background: '#e5484d', opacity: Math.min(1, dy / 110) }}>
+          <Trash2 size={22} style={{ transform: `scale(${dy > 110 ? 1.3 : 1})`, transition: 'transform .15s' }} />
+        </div>
+      )}
+      <m.article ref={cardRef} layout={reduce || dx || dy || isDragging ? false : 'position'}
         initial={reduce ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0, x: dx, scale: isDragging || lifted ? 1.04 : 1, rotate: isDragging ? 1.2 : 0 }}
+        animate={{ opacity: 1, y: dy, x: dx, scale: dy ? Math.max(0.8, 1 - dy / 700) : isDragging || lifted ? 1.04 : 1, rotate: isDragging ? 1.2 : 0 }}
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
         style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
-          isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''} ${fresh ? 'stick-in' : ''}`}
+          isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held || armedUi ? 'holding' : ''} ${fresh ? 'stick-in' : ''} ${restoredNow ? 'unfold-in' : ''}`}
         data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined}
-        onClick={() => (p.selecting ? p.onToggleSelect(n.id) : p.onOpen(n))}
+        onClick={(e) => { if (p.selecting) { p.onToggleSelect(n.id); return; } setOpenFrom(e.currentTarget.getBoundingClientRect()); p.onOpen(n); }}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
         onMouseLeave={() => { clearTimeout(peekTimer.current); setPeek(null); }}
@@ -122,11 +162,11 @@ export function NoteCard(p: Props) {
       >
         {p.selecting && (
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${
-            p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
+            p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? 'âœ“' : ''}</span>
         )}
         {(n.paper === 'crumple' || n.paper === 'grid' || n.paper === 'dotted') && <span aria-hidden className="paper-fx" />}
         {n.frame === 'squiggle' && <span aria-hidden className="frame-squig" />}
-        {n.frame === 'corners' && <><span aria-hidden className="frame-corner" style={{ right: 8, top: 14 }}>⭐</span><span aria-hidden className="frame-corner" style={{ left: 8, bottom: 6 }}>💗</span></>}
+        {n.frame === 'corners' && <><span aria-hidden className="frame-corner" style={{ right: 8, top: 14 }}>â­</span><span aria-hidden className="frame-corner" style={{ left: 8, bottom: 6 }}>ðŸ’—</span></>}
         {coverStyle && !p.compact && <div aria-hidden className="card-cover" style={coverStyle} />}
         {n.pinned && !p.selecting && <><Pin aria-label="Pinned" size={14} className="pin-icon absolute right-2.5 top-2.5 rotate-45 text-accent" /><span aria-hidden className="pushpin" /></>}
         {!!n.stickers?.length && <span aria-hidden className="stickers">{n.stickers.slice(0, 3).map((s, i) => <span key={s} style={{ rotate: `${(i - 1) * 9}deg` }}>{s}</span>)}</span>}
@@ -136,7 +176,7 @@ export function NoteCard(p: Props) {
         {thumb && n.cover !== 'photo' && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
         {n.locked ? (
-          <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />Locked note<span aria-hidden className="private-label">private</span></p>
+          <p className="flex items-center gap-1.5 text-sm text-muted"><span className="lock-snap"><Lock size={14} aria-hidden /></span>Locked note<span aria-hidden className="private-label">private</span></p>
         ) : items.length ? (
           <>
           <ul className="space-y-0.5 text-sm">
@@ -190,3 +230,4 @@ export function NoteCard(p: Props) {
     </div>
   );
 }
+

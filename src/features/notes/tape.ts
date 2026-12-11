@@ -18,7 +18,18 @@ export const PACKS: [string, string[]][] = [
   ['Food', ['🍕', '🍜', '🧋', '🍰', '🥗', '🍔', '🍩', '☕']],
   ['Travel', ['✈️', '🏖️', '🎒', '📍', '🚆', '🗺️', '🏔️', '🧳']],
   ['Memes', ['🔥', '💀', '🫶', '😭', '🤡', '🗿', '👀', '💅']],
+  seasonPack(new Date()),
 ];
+
+/** A pack that follows the calendar: Diwali, Holi, Christmas and new year, monsoon, otherwise festive basics. */
+export function seasonPack(d: Date): [string, string[]] {
+  const m = d.getMonth() + 1;
+  if (m === 10 || m === 11) return ['Diwali', ['🪔', '🎆', '🎇', '✨', '🪅', '🍬', '🧨', '🏮']];
+  if (m === 3) return ['Holi', ['🎨', '🌈', '💦', '🌸', '🎉', '😄', '🍬', '☀️']];
+  if (m === 12 || m === 1) return ['Winter', ['🎄', '⛄', '🎁', '🎅', '❄️', '🥂', '🕯️', '🧣']];
+  if (m >= 6 && m <= 9) return ['Monsoon', ['🌧️', '☔', '🌈', '🐸', '☕', '🍵', '🌱', '⛈️']];
+  return ['Summer', ['☀️', '🍉', '🥭', '🏖️', '🕶️', '🍦', '🌴', '🧊']];
+}
 export const FRAMES: [NonNullable<import('../../db/types').Note['frame']> | '', string][] = [['', 'None'], ['dashed', 'Dashed'], ['frame', 'Frame'], ['squiggle', 'Squiggle'], ['corners', 'Corners']];
 export const STAMPS: [NonNullable<import('../../db/types').Note['stamp']> | '', string][] = [['', 'None'], ['done', 'DONE'], ['urgent', 'URGENT'], ['idea', 'IDEA']];
 export const MOOD_EMOJI = ['😴', '😕', '😌', '😄', '🤩'];

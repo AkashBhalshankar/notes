@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import { Highlight } from './highlight';
 import { Decorate } from './Decorate';
+import { fabIntent } from '../../../app/fabState';
 import { NoteLinkPicker } from './NoteLinkPicker';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { loadHandFonts } from '../../../lib/fonts';
@@ -46,6 +47,7 @@ import { applyToLine, createHeadingHint, createSlash, type SlashState } from './
 import { ActionSheet } from '../../../components/ActionSheet';
 import { burst } from '../../../lib/burst';
 import { blip } from '../../../lib/sound';
+import { takeOpenFrom } from '../../../lib/openFrom';
 import { clearDone, countChecked, countTasks, extractItems, sinkDone, startsWithChecklist } from './content';
 
 const SketchPad = lazy(() => import('../../media/SketchPad'));
@@ -424,12 +426,36 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     runVoice(mode);
   };
 
+  // The + menu's Voice start: begin voice typing as soon as the new note opens.
+  useEffect(() => {
+    if (!fabIntent.voice) return;
+    fabIntent.voice = false;
+    const t = setTimeout(() => beginVoice('text'), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Grow out of the tapped card instead of sliding up from the bottom.
+  const [fromRect] = useState(() => (reduce ? null : takeOpenFrom()));
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el || !fromRect || typeof el.animate !== 'function') return;
+    const dx = fromRect.x - innerWidth / 2, dy = fromRect.y - innerHeight / 2;
+    el.animate(
+      [{ translate: `${dx}px ${dy}px`, scale: `${Math.min(1, fromRect.w / el.offsetWidth)} ${Math.min(1, fromRect.h / el.offsetHeight)}`, opacity: 0.2, borderRadius: '24px' },
+        { translate: '0 0', scale: '1 1', opacity: 1, borderRadius: '0px' }],
+      { duration: 380, easing: 'cubic-bezier(.2,.85,.25,1)' },
+    );
+  }, [fromRect]);
+
   const toggleChecklist = () => { editor?.chain().focus().toggleTaskList().run(); haptic(); };
 
   return (
     <m.div
+      ref={sheetRef}
       role="dialog" aria-label="Edit note"
-      initial={reduce ? false : { y: '100%' }} animate={{ y: 0 }} exit={reduce ? undefined : { y: '100%' }}
+      initial={reduce || fromRect ? false : { y: '100%' }} animate={{ y: 0 }} exit={reduce ? undefined : { y: '100%' }}
       transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
       className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[900px] flex-col overflow-hidden bg-bg shadow-md xl:left-auto xl:right-0 xl:mx-0 xl:w-[min(780px,54vw)] xl:max-w-none xl:border-l xl:border-line xl:shadow-2xl"
       style={{ ...noteTint(ui), x: backX }} onTouchStart={onBackStart} onTouchMove={onBackMove} onTouchEnd={onBackEnd}
@@ -592,8 +618,8 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       )}
       {voice && (
         <div className="fixed inset-x-0 bottom-28 z-[65] flex justify-center">
-          <button onClick={() => session.current?.stop()} className="flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm text-white shadow-md">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Listening… tap to stop
+          <button onClick={() => session.current?.stop()} className="voice-pill flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm text-white shadow-md">
+            <span aria-hidden className="voice-wave"><i /><i /><i /><i /><i /></span> Listening… tap to stop
           </button>
         </div>
       )}

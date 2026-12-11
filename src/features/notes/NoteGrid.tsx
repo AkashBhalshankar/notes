@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import {
   DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent,
 } from '@dnd-kit/core';
@@ -22,7 +22,7 @@ export function NoteGrid(p: Props) {
   const { ref, cols } = useColumns(p.list);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 420, tolerance: 8 } }),
   );
   const columns = useMemo(() => {
     const out: { note: Note; index: number }[][] = Array.from({ length: cols }, () => []);
@@ -33,7 +33,9 @@ export function NoteGrid(p: Props) {
   const drag = useDrag;
   const onDragStart = (e: DragStartEvent) => drag.getState().set({ id: String(e.active.id), over: null });
   const onDragMove = (e: DragMoveEvent) => {
-    const t = targetAt(pointerOf(e));
+    let t = targetAt(pointerOf(e));
+    // Pull a card well below where it started, mostly straight down, and it is a delete.
+    if (!t && p.onTrash && e.delta.y > 120 && Math.abs(e.delta.x) < e.delta.y * 0.5) t = { kind: 'bin' };
     const cur = drag.getState().over;
     if (JSON.stringify(t) !== JSON.stringify(cur)) drag.getState().set({ over: t });
   };
@@ -44,7 +46,7 @@ export function NoteGrid(p: Props) {
     if (t && note) {
       if (t.kind === 'archive') { p.onArchiveDrop?.(note); return; }
       if (t.kind === 'pin') { p.onPinDrop?.(note); return; }
-      if (t.kind === 'bin') { const bin = document.querySelector('[data-drop-zone="bin"]')?.getBoundingClientRect(); if (bin) void import('../../lib/burst').then((m) => m.burst(bin.left + bin.width / 2, bin.top + bin.height / 2)); p.onTrash?.(note); }
+      if (t.kind === 'bin') { if (!document.querySelector(`article[data-note-id="${note.id}"][data-crumple]`)) p.onTrash?.(note); }
       else if (t.kind === 'notebook') p.onMoveTo?.(note, t.id);
       return;
     }
@@ -64,7 +66,7 @@ export function NoteGrid(p: Props) {
                 <div key={note.id} className="w-44 shrink-0 snap-start">
                   <NoteCard note={note} index={index} query={p.query} selecting={selecting} compact
                     selected={p.selected.includes(note.id)} sortable={p.sortable}
-                    onOpen={p.onOpen} onToggleSelect={p.onToggleSelect} onSwipe={p.onSwipe} onSwipePin={p.onSwipePin} onMenu={p.onMenu} />
+                    onOpen={p.onOpen} onToggleSelect={p.onToggleSelect} onSwipe={p.onSwipe} onSwipePin={p.onSwipePin} onSwipeDelete={p.onTrash} onMenu={p.onMenu} />
                 </div>
               ))}
             </div>
@@ -75,7 +77,7 @@ export function NoteGrid(p: Props) {
                 {col.map(({ note, index }) => (
                   <NoteCard key={note.id} note={note} index={index} query={p.query} selecting={selecting}
                     selected={p.selected.includes(note.id)} sortable={p.sortable}
-                    onOpen={p.onOpen} onToggleSelect={p.onToggleSelect} onSwipe={p.onSwipe} onSwipePin={p.onSwipePin} onMenu={p.onMenu} />
+                    onOpen={p.onOpen} onToggleSelect={p.onToggleSelect} onSwipe={p.onSwipe} onSwipePin={p.onSwipePin} onSwipeDelete={p.onTrash} onMenu={p.onMenu} />
                 ))}
               </div>
             ))}
@@ -86,3 +88,4 @@ export function NoteGrid(p: Props) {
     </div>
   );
 }
+
