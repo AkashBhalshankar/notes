@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { addMonths, format, getDaysInMonth, parse, startOfMonth } from 'date-fns';
 import { nanoid } from 'nanoid';
 import { useSetting } from '../../lib/settings';
@@ -38,8 +39,9 @@ export function Attendance() {
     setMarks(item.id, m);
   };
   const clearMonth = () => {
-    if (!confirm(`Clear all ${item.name} marks for ${format(monthStart, 'MMMM yyyy')}?`)) return;
-    setMarks(item.id, Object.fromEntries(Object.entries(data.marks[item.id] ?? {}).filter(([d]) => !d.startsWith(month))));
+    void askConfirm(`Clear all ${item.name} marks for ${format(monthStart, 'MMMM yyyy')}?`, { ok: 'Clear' }).then((ok) => {
+      if (ok) setMarks(item.id, Object.fromEntries(Object.entries(data.marks[item.id] ?? {}).filter(([d]) => !d.startsWith(month))));
+    });
   };
   const addItem = () => {
     const name = prompt('Name (for example Newspaper)')?.trim();
@@ -49,11 +51,14 @@ export function Attendance() {
     setPick(id);
   };
   const removeItem = () => {
-    if (items.length < 2 || !confirm(`Remove ${item.name} and its marks?`)) return;
-    const marks = { ...data.marks };
-    delete marks[item.id];
-    set({ items: items.filter((i) => i.id !== item.id), marks });
-    setPick('');
+    if (items.length < 2) return;
+    void askConfirm(`Remove ${item.name} and its marks?`, { ok: 'Remove' }).then((ok) => {
+      if (!ok) return;
+      const marks = { ...data.marks };
+      delete marks[item.id];
+      set({ items: items.filter((i) => i.id !== item.id), marks });
+      setPick('');
+    });
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { format } from 'date-fns';
 import { nanoid } from 'nanoid';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -33,7 +34,12 @@ function Wishlist() {
   const wants = monthWants(all, now);
   const pct = prefs.cap ? Math.round((wants / prefs.cap) * 100) : 0;
   const bigAt = prefs.bigAt ?? 5000;
-  const buy = (n: Note) => { const w = waitLeft(n, now, bigAt); if (w && !confirm(`You planned to wait ${w} more day${w === 1 ? '' : 's'} on this one. Mark it bought anyway?`)) return; void db.notes.update(n.id, { fields: { ...n.fields, status: 'Bought' }, updatedAt: Date.now() }); };
+  const buy = (n: Note) => {
+    const mark = () => void db.notes.update(n.id, { fields: { ...n.fields, status: 'Bought' }, updatedAt: Date.now() });
+    const w = waitLeft(n, now, bigAt);
+    if (!w) { mark(); return; }
+    void askConfirm(`You planned to wait ${w} more day${w === 1 ? '' : 's'} on this one. Mark it bought anyway?`, { ok: 'Mark bought', destructive: false }).then((ok) => { if (ok) mark(); });
+  };
   return (
     <div className="space-y-3">
       <StartButtons ids={['wish']} />

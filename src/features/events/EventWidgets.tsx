@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { nanoid } from 'nanoid';
@@ -87,7 +88,7 @@ function People({ eventId }: { eventId: string }) {
               {p.note && <p className="text-xs">{p.note}</p>}
             </div>
             <button className="px-1 text-xs text-accent" onClick={() => setEditing(p)}>Edit</button>
-            <button aria-label={`Delete ${p.name}`} className="px-1 text-xs" onClick={() => { if (confirm(`Remove ${p.name}?`)) void db.people.delete(p.id); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+            <button aria-label={`Delete ${p.name}`} className="px-1 text-xs" onClick={() => { void askConfirm(`Remove ${p.name}?`, { ok: 'Remove' }).then((ok) => { if (ok) void db.people.delete(p.id); }); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
           </li>
         ))}
       </ul>}

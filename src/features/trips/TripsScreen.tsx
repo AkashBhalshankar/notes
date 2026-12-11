@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { format, parseISO, setHours, startOfDay, subDays } from 'date-fns';
 import { nanoid } from 'nanoid';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -130,7 +131,7 @@ export function TripsScreen() {
           <summary className="cursor-pointer text-sm font-semibold">Saved packing lists ({lists.length})</summary>
           <ul className="mt-2 space-y-1 text-sm">{lists.map((l) => (
             <li key={l.id} className="flex items-center justify-between"><span>{l.name} · {l.items.length} items</span>
-              <button className="px-1 text-muted underline" onClick={() => confirm(`Delete “${l.name}”?`) && void saveLists(lists.filter((x) => x.id !== l.id))}>Delete</button></li>
+              <button className="px-1 text-muted underline" onClick={() => void askConfirm(`Delete “${l.name}”?`, { ok: 'Delete' }).then((ok) => { if (ok) void saveLists(lists.filter((x) => x.id !== l.id)); })}>Delete</button></li>
           ))}</ul>
         </details>
       )}

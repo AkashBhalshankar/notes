@@ -14,7 +14,7 @@ export async function createFromTemplate(t: Template, over: Partial<Note> = {}):
   return createNote({
     kind: t.kind, templateId: t.id, fields: { ...fields, ...over.fields },
     title: t.titleToday ? format(new Date(), 'd MMMM yyyy') : '',
-    html: t.body ?? '', color: t.color ?? 0, font: t.font ?? 'sans', paper: t.paper ?? 'plain', tags: t.tags ?? [],
+    html: t.body ?? '', color: t.color ?? 0, font: t.font ?? 'sans', paper: t.paper ?? 'ruled', tags: t.tags ?? [],
     notebookId: useUI.getState().notebookId, ...over,
     ...(over.fields ? { fields: { ...fields, ...over.fields } } : {}),
   });

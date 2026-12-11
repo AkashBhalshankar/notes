@@ -109,7 +109,7 @@ export function SettingsScreen() {
         <div className="row flex items-center justify-between gap-3 py-3"><span>Layout</span>
           <Segmented label="Layout" value={ui.layout} options={[['grid', 'Grid'], ['list', 'List']]} onChange={(v) => ui.setPref('layout', v)} /></div>
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
-          <option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
+          <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
         <Row label="Accent colour">
           <span className="flex items-center gap-1.5">
@@ -185,7 +185,7 @@ export function SettingsScreen() {
           </ul>
           <div className="flex gap-2 pb-3">
             <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void savePostStyles([...post.styles, { id: nanoid(6), name: 'My style', body: 'Great time at {event}!\n\n{takeaways}\n\n{hashtags}\n\n{signature}', sections: { takeaways: true, people: true, hashtags: true, signature: true } }])}>Add style</button>
-            <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { if (confirm('Reset post styles to the defaults?')) void savePostStyles(DEFAULT_STYLES); }}>Reset to defaults</button>
+            <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { void askConfirm('Reset post styles to the defaults?', { ok: 'Reset' }).then((ok) => { if (ok) void savePostStyles(DEFAULT_STYLES); }); }}>Reset to defaults</button>
           </div>
           <Row label="Default hashtags" hint="Separated by spaces"><input defaultValue={post.hashtags} onBlur={(e) => void savePostHashtags(e.target.value)} className={`${select} w-44`} /></Row>
           <Row label="Signature line"><input defaultValue={post.signature} onBlur={(e) => void savePostSignature(e.target.value)} className={`${select} w-44`} /></Row>
@@ -212,7 +212,7 @@ export function SettingsScreen() {
         </ul>
         <div className="flex gap-2 pb-3">
           <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => void saveCategories([...cats, { id: nanoid(6), name: 'New category', icon: '📦', keywords: [] }])}>Add category</button>
-          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { if (confirm('Reset categories to the defaults?')) void saveCategories(DEFAULT_CATEGORIES); }}>Reset to defaults</button>
+          <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { void askConfirm('Reset categories to the defaults?', { ok: 'Reset' }).then((ok) => { if (ok) void saveCategories(DEFAULT_CATEGORIES); }); }}>Reset to defaults</button>
         </div>
       </Section>
 

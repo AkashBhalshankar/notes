@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { nanoid } from 'nanoid';
@@ -161,7 +162,7 @@ export function TemplatesScreen() {
             <button aria-label="Move down" disabled={i === user.length - 1} className="tap disabled:opacity-30" onClick={() => void reorder(i, 1)}>↓</button>
             <button className="px-2 text-accent" onClick={() => setEditing(t)}>Edit</button>
             <button className="px-2" onClick={() => void duplicate(t)}>Duplicate</button>
-            <button aria-label={`Delete ${t.name}`} className="tap" onClick={() => { if (confirm(`Delete template "${t.name}"? Notes made from it are kept.`)) void db.templates.delete(t.id); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
+            <button aria-label={`Delete ${t.name}`} className="tap" onClick={() => { void askConfirm(`Delete template "${t.name}"? Notes made from it are kept.`, { ok: 'Delete' }).then((ok) => { if (ok) void db.templates.delete(t.id); }); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></button>
           </li>
         ))}
       </ul>

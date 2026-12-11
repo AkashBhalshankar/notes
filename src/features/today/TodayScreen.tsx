@@ -130,7 +130,7 @@ export function TodayScreen() {
           ))}
         </Section>
       )}
-      {empty && <EmptyState emoji="☀️" title="A clear day" hint="Reminders, bills, birthdays and exam dates will show up here." />}
+      {empty && <EmptyState emoji="☀️" title="Clear day, enjoy it" hint="Reminders, bills, birthdays and exam dates will show up here." />}
     </div>
   );
 }

@@ -75,3 +75,9 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 ## iOS batch 2
 - Right-click or long-press context menu on cards with a lifted card and blurred menu; share and export action sheet in the editor.
 - Pull to refresh, Sunset theme, Dynamic Type (Auto text size), reduce motion and reduce transparency switches, install card, filled active tab icon.
+
+## Sticky look (new default)
+- New "Sticky wall" look: glossy sky desk with a dot grid, taped sticky notes tilted a little, handwriting on cards, glossy pink + button and pill tab bar, light and dark. iOS and the other looks stay in Settings.
+- Motion kept small and only on action: a new note sticks on, a deleted note peels off, a pinned note gets a pushpin, a ticked task gets a pen stroke, ticks and tab icons spring once, buttons press down. Nothing hovers or loops. Reduce motion switches it all off.
+- Last window confirm boxes (Jobs, Trips, Health, Money, Shop, Templates, image viewer, Settings, people) now use the in-app alert.
+- Friendlier copy on empty states, quick add and search.

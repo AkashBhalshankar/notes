@@ -56,7 +56,7 @@ export function QuickAddBar() {
   return (
     <div className="qa soft-card mb-3 flex items-center gap-2 px-3 py-1.5">
       <Plus size={18} className="shrink-0 text-accent" aria-hidden />
-      <input aria-label="Quick note" placeholder="Jot something down" value={text} onChange={(e) => setText(e.target.value)}
+      <input aria-label="Quick note" placeholder="Brain dump here…" value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none" />
       {text.trim() && <button aria-label="Add note" onClick={() => void add()} className="tint press px-2.5 py-1 text-xs font-medium text-accent"><CornerDownLeft size={13} aria-hidden />Add</button>}
     </div>

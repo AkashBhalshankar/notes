@@ -9,7 +9,7 @@ export function blankNote(partial: Partial<Note> = {}): Note {
   const now = Date.now();
   return {
     id: nanoid(), kind: 'text', title: '', html: '', text: '', color: 0, font: 'sans',
-    paper: 'plain', tags: [], pinned: false, home: false, order: -now, archived: false,
+    paper: 'ruled', tags: [], pinned: false, home: false, order: -now, archived: false,
     locked: false, attachmentIds: [], createdAt: now, updatedAt: now, ...partial,
   };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { Trash2 } from 'lucide-react';
 import { IconButton } from '../../components/ui';
 import { useAttachmentUrl } from './useAttachmentUrl';
@@ -58,7 +59,7 @@ export function ImageViewer({ ids, start, onClose, onDelete }: {
       <div className="flex items-center justify-between px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close viewer" onClick={onClose}>✕</IconButton>
         <span className="text-sm">{i + 1} / {ids.length}</span>
-        <IconButton label="Delete image" onClick={() => { if (confirm('Delete this image?')) { onDelete(id); setI((n) => Math.max(0, Math.min(n, ids.length - 2))); } }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+        <IconButton label="Delete image" onClick={() => { void askConfirm('Delete this image?', { ok: 'Delete' }).then((ok) => { if (ok) { onDelete(id); setI((n) => Math.max(0, Math.min(n, ids.length - 2))); } }); }}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
       </div>
       <div className="relative flex flex-1 touch-none items-center justify-center overflow-hidden"
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}

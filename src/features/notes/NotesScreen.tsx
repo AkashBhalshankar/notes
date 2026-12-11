@@ -21,9 +21,9 @@ import { InstallCard, QuickAddBar, SearchPanel, rememberSearch } from './QuickBa
 
 const SORTS: [SortKey, string][] = [['manual', 'Manual'], ['edited', 'Last edited'], ['created', 'Created'], ['color', 'Color'], ['az', 'A to Z']];
 const EMPTY: Record<View, [string, string, string]> = {
-  notes: ['📝', 'Nothing here yet', 'Tap + to write your first note.'],
+  notes: ['📝', 'Your wall is empty', 'Tap + to stick your first note on it.'],
   archive: ['🗄', 'Archive is empty', 'Swipe a note sideways to archive it.'],
-  trash: ['🗑', 'Trash is empty', 'Deleted notes stay here for 30 days.'],
+  trash: ['🗑', 'Trash is spotless', 'Deleted notes hang out here for 30 days, just in case.'],
 };
 
 export function NotesScreen({ view }: { view: View }) {
@@ -87,7 +87,12 @@ export function NotesScreen({ view }: { view: View }) {
   };
   const trash = (ns: Note[]) => {
     const ids = ns.map((n) => n.id);
-    undoable(`Moved ${ids.length} to trash`, ids, () => moveToTrash(ids), () => restoreFromTrash(ids));
+    const go = () => undoable(`Moved ${ids.length} to trash`, ids, () => moveToTrash(ids), () => restoreFromTrash(ids));
+    const root = document.documentElement.dataset;
+    const els = ids.flatMap((id) => [...document.querySelectorAll(`[data-note-id="${id}"]`)]);
+    if (!els.length || root.look !== 'sticky' || root.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+    els.forEach((e) => e.setAttribute('data-peel', ''));
+    window.setTimeout(go, 300);
   };
 
   const reorder = (section: 'pinned' | 'others') => (ids: string[]) => {
@@ -189,7 +194,7 @@ export function NotesScreen({ view }: { view: View }) {
       ) : (
         <div className="sticky top-0 z-30 space-y-2 bg-bg/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
           <input
-            id="search" type="search" aria-label="Search notes" placeholder="Search notes  ( / )" value={ui.query}
+            id="search" type="search" aria-label="Search notes" placeholder="Find a note  ( / )" value={ui.query}
             onChange={(e) => ui.setQuery(e.target.value)}
             onFocus={() => setSearchOpen(true)} onBlur={() => { setSearchOpen(false); rememberSearch(ui.query); }}
             className="w-full rounded-xl border border-line bg-card px-4 py-2.5 outline-none transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]"

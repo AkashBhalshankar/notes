@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { DndContext, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns';
 import { nanoid } from 'nanoid';
@@ -193,8 +194,8 @@ function Messages() {
           <textarea aria-label="Template text" value={msg.text} rows={8} onChange={(e) => patch({ text: e.target.value })} className={`${box} w-full`} />
           <p className="text-xs text-muted">Use {'{name}'}, {'{company}'}, {'{role}'}, {'{date}'}, {'{me}'} or your own in curly braces.</p>
           <div className="flex gap-3 text-sm">
-            <button className="underline" onClick={() => { if (confirm('Restore the default messages? Your edits are lost.')) void saveMsgs(DEFAULT_MESSAGES); setPick(''); }}>Restore defaults</button>
-            <button className="text-red-600 underline" onClick={() => { if (msgs.length > 1 && confirm(`Delete “${msg.name}”?`)) { void saveMsgs(msgs.filter((m) => m.id !== msg.id)); setPick(''); } }}>Delete</button>
+            <button className="underline" onClick={() => { void askConfirm('Restore the default messages? Your edits are lost.', { ok: 'Restore' }).then((ok) => { if (ok) { void saveMsgs(DEFAULT_MESSAGES); setPick(''); } }); }}>Restore defaults</button>
+            <button className="text-red-600 underline" onClick={() => { if (msgs.length > 1) void askConfirm(`Delete “${msg.name}”?`, { ok: 'Delete' }).then((ok) => { if (ok) { void saveMsgs(msgs.filter((m) => m.id !== msg.id)); setPick(''); } }); }}>Delete</button>
           </div>
         </div>
       </details>

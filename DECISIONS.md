@@ -158,3 +158,6 @@ User picked it after trying B. Cream background, ink-brown text, terracotta acce
 
 ## iOS look (default)
 New default look `ios`: system grouped greys, iOS blue (`#0062d6` light for 4.5:1, `#0a84ff` dark), SF font stack, large collapsing title, translucent full-width tab bar, grey search field, grouped rows with hairlines, switch toggles, sheet-up modals with a grabber, spring-style easing `cubic-bezier(.32,.72,0,1)` and a push-style page transition. Editor opens with a spring. Other looks stay selectable in Settings. Note badges and reminder text use ink, not accent, so they stay readable on every note colour.
+
+## Sticky look (default)
+Chosen from looks-preview2.html (variant A, Sticky Wall, Y2K Gloss colours). It reuses the iOS structural rules (large titles, tab bar, switches, sheets, grouped rows) through a shared selector, then overrides colour, cards and chrome. Tilt comes from the note id so it stays stable between renders. Tape, pushpin and tilt use CSS individual transform properties (`rotate`, `translate`, `scale`) so they do not fight Framer Motion's inline `transform`. Peel-off uses a `data-peel` attribute, not a class, because React rewrites `className` on re-render. No looping or hover animation by request. Skeleton loaders for data screens were not added: the route fallback skeleton exists and local data loads in milliseconds.

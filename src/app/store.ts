@@ -5,7 +5,7 @@ import { setSounds } from '../lib/sound';
 import type { SortKey } from '../features/notes/filter';
 
 export type ThemeMode = 'light' | 'dark' | 'auto' | 'sunset';
-export type Look = 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
+export type Look = 'sticky' | 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
 export type TextSize = 'small' | 'medium' | 'large' | 'system';
 
 interface Prefs {
@@ -13,7 +13,7 @@ interface Prefs {
   look: Look; accent: string; sounds: boolean; contrast: boolean; reduceMotion: boolean; reduceTransparency: boolean; installDismissed: boolean;
   haptics: boolean; headingPopup: boolean;
   backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
-  voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean; gestureHint: boolean;
+  voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean; gestureHint: boolean; lookV: number;
 }
 interface UI extends Prefs {
   query: string; tag?: string; notebookId?: string;
@@ -27,9 +27,9 @@ interface UI extends Prefs {
 }
 
 const defaults: Prefs = {
-  theme: 'auto', look: 'ios', accent: '', sounds: false, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
+  theme: 'auto', look: 'sticky', accent: '', sounds: false, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
-  voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false,
+  voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false, lookV: 0,
 };
 const PREF_KEYS = Object.keys(defaults) as (keyof Prefs)[];
 
@@ -58,6 +58,12 @@ export async function loadPrefs() {
   rows.forEach((r, i) => { if (r) patch[PREF_KEYS[i]] = r.value; });
   useUI.setState(patch);
   if (!useUI.getState().firstRunAt) useUI.getState().setPref('firstRunAt', Date.now());
+  // One-time: everyone moves to the Sticky wall look and ruled paper (red margin line) on existing plain notes.
+  if (useUI.getState().lookV < 1) {
+    useUI.getState().setPref('look', 'sticky');
+    await db.notes.filter((n) => n.paper === 'plain').modify({ paper: 'ruled' }).catch(() => undefined);
+    useUI.getState().setPref('lookV', 1);
+  }
 }
 
 /** Apply theme, text size and haptics to the document. */
@@ -67,7 +73,7 @@ export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { 
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.size = p.textSize;
-  root.dataset.look = p.look ?? 'ios';
+  root.dataset.look = p.look ?? 'sticky';
   root.dataset.contrast = p.contrast ? 'high' : 'normal';
   root.dataset.reduceMotion = String(!!p.reduceMotion);
   root.dataset.reduceTransparency = String(!!p.reduceTransparency);

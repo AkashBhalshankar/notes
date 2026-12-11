@@ -41,6 +41,8 @@ export function NoteCard(p: Props) {
   const longPress = useRef<number>();
   const thumb = useAttachmentUrl(n.locked ? undefined : n.attachmentIds[0]);
 
+  const tilt = ((n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % 5 - 2) * 0.7;
+  const fresh = Date.now() - n.createdAt < 2500;
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform), transition,
     zIndex: isDragging ? 20 : undefined, touchAction: 'pan-y',
@@ -100,10 +102,10 @@ export function NoteCard(p: Props) {
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
-        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), opacity: isDragging ? 0.9 : undefined } as CSSProperties}
+        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
-          isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''}`}
-        data-lifted={isDragging || lifted ? '' : undefined}
+          isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''} ${fresh ? 'stick-in' : ''}`}
+        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id}
         onClick={() => (p.selecting ? p.onToggleSelect(n.id) : p.onOpen(n))}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
@@ -114,7 +116,7 @@ export function NoteCard(p: Props) {
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${
             p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
         )}
-        {n.pinned && !p.selecting && <Pin aria-label="Pinned" size={14} className="absolute right-2.5 top-2.5 rotate-45 text-accent" />}
+        {n.pinned && !p.selecting && <><Pin aria-label="Pinned" size={14} className="pin-icon absolute right-2.5 top-2.5 rotate-45 text-accent" /><span aria-hidden className="pushpin" /></>}
         {tpl && !p.compact && <span className="badge mb-1.5">{tpl.name}</span>}
         {thumb && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}

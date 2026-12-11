@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { askConfirm } from '../../components/Alert';
 import { AnimatePresence, m } from 'framer-motion';
 import { addDays, format, parseISO, setHours, startOfDay, subDays } from 'date-fns';
 import { nanoid } from 'nanoid';
@@ -43,7 +44,7 @@ function Habits() {
             <li key={h.id} className="flex items-center gap-3 rounded-xl border border-line bg-card px-3 py-2">
               <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" aria-label={`${h.name} today`} checked={!!on} onChange={() => { haptic(); void save({ ...data, logs: toggleHabit(data.logs, day, h.id) }); }} />
               <span className="min-w-0 flex-1"><span className="block truncate">{h.name}</span><span className="text-xs text-muted">{s > 0 ? `🔥 ${s}-day streak · ` : ''}{w} of 7 days</span></span>
-              <button aria-label={`Remove ${h.name}`} className="px-1 text-muted" onClick={() => confirm(`Remove “${h.name}” and its history?`) && void save({ items: data.items.filter((x) => x.id !== h.id), logs: Object.fromEntries(Object.entries(data.logs).map(([d, ids]) => [d, ids.filter((i) => i !== h.id)]).filter(([, ids]) => (ids as string[]).length)) })}>✕</button>
+              <button aria-label={`Remove ${h.name}`} className="px-1 text-muted" onClick={() => void askConfirm(`Remove “${h.name}” and its history?`, { ok: 'Remove' }).then((ok) => { if (ok) void save({ items: data.items.filter((x) => x.id !== h.id), logs: Object.fromEntries(Object.entries(data.logs).map(([d, ids]) => [d, ids.filter((i) => i !== h.id)]).filter(([, ids]) => (ids as string[]).length)) }); })}>✕</button>
             </li>
           );
         })}
@@ -191,7 +192,7 @@ function Meals() {
         <div className="mt-2 flex gap-2"><input aria-label="New food" placeholder="Food" value={nf.name} onChange={(e) => setNf({ ...nf, name: e.target.value })} className={`${box} flex-1`} />
           <input aria-label="New food kcal" type="number" min="0" placeholder="kcal" value={nf.kcal} onChange={(e) => setNf({ ...nf, kcal: e.target.value })} className={`${box} w-20`} />
           <button className="rounded-lg border border-line px-3 py-1.5 text-sm" disabled={!nf.name.trim() || data.foods.some((x) => x.name === nf.name.trim())} onClick={() => { void save({ ...data, foods: [...data.foods, { name: nf.name.trim(), kcal: Number(nf.kcal) || 0 }] }); setNf({ name: '', kcal: '' }); }}>Add</button></div>
-        <button className="mt-2 text-xs underline" onClick={() => confirm('Restore the default food list?') && void save({ ...data, foods: DEFAULT_FOODS })}>Restore defaults</button>
+        <button className="mt-2 text-xs underline" onClick={() => void askConfirm('Restore the default food list?', { ok: 'Restore', destructive: false }).then((ok) => { if (ok) void save({ ...data, foods: DEFAULT_FOODS }); })}>Restore defaults</button>
       </details>
       <StartButtons ids={['mealplan', 'vrat']} />
     </div>
