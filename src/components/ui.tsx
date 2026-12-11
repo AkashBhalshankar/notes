@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Briefcase, X, Check, ChevronDown, Folder, House } from 'lucide-react';
+import { Briefcase, X, Check, ChevronDown, Folder, House, RotateCcw } from 'lucide-react';
 import { useUI } from '../app/store';
 import { haptic } from '../lib/haptics';
 
@@ -64,6 +64,7 @@ const ART: Record<EmptyKind, ReactNode> = {
     <rect x="24" y="22" width="72" height="18" rx="5" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" />
     <path d="M30 40h60v34a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" />
     <rect x="48" y="50" width="24" height="8" rx="4" fill="var(--accent)" opacity=".85" />
+    <g fill="var(--muted)" fontWeight="700"><text className="zzz" x="88" y="22" fontSize="12">z</text><text className="zzz" style={{ animationDelay: '0.8s' }} x="96" y="14" fontSize="9">z</text><text className="zzz" style={{ animationDelay: '1.6s' }} x="102" y="8" fontSize="7">z</text></g>
   </>),
   search: (<>
     <g transform="rotate(-8 30 30)"><path d="M14 12h34v28H14z" fill="var(--c0)" /><rect x="22" y="8" width="16" height="6" rx="1" fill="#ff8ccd" opacity=".85" /></g>
@@ -97,8 +98,8 @@ export function Toast() {
       <div key={toast.id} className={`${toast.msg.startsWith('🔔') ? 'toast-ring' : 'toast-card'} relative flex items-center gap-3 overflow-hidden rounded-2xl bg-ink px-4 py-2.5 text-sm text-bg shadow-xl`}>
         <span>{toast.msg}</span>
         {toast.undo && (
-          <button className="font-semibold underline" onClick={() => { toast.undo?.(); hide(); }}>
-            {toast.label}
+          <button className="flex items-center gap-1.5 font-semibold underline" onClick={() => { toast.undo?.(); hide(); }}>
+            <RotateCcw size={13} aria-hidden className="rewind" />{toast.label}
           </button>
         )}
         {toast.extra?.map((x) => (

@@ -40,6 +40,7 @@ import { AlertHost } from '../components/Alert';
 import { SidebarFolders } from './SidebarFolders';
 import { blip, primeAudio } from '../lib/sound';
 import { Motion } from './Motion';
+import { TabBadge, TrashTabIcon, useShelfCounts } from './TabIcons';
 import { TodayScreen } from '../features/today/TodayScreen';
 const TemplatesScreen = lazy(() => import('../features/templates/TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })));
 import { Gallery } from '../features/templates/Gallery';
@@ -63,6 +64,7 @@ function Shell() {
     return () => window.removeEventListener('scroll', h);
   }, []);
   const showToast = useUI((s) => s.showToast);
+  const shelf = useShelfCounts();
   const launched = useRef(false);
   const [fab, setFab] = useState(false);
   const [fabMenu, setFabMenu] = useState(false);
@@ -274,8 +276,11 @@ function Shell() {
         <div className="pill-nav relative mx-auto flex max-w-[460px] justify-around rounded-full px-1.5 py-1">
           {navIdx >= 0 && <div aria-hidden className="pointer-events-none absolute inset-y-1 left-1.5 right-1.5"><div className="nav-slider" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${navIdx * 100}%)` }} /></div>}
           {NAV.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => `tap flex-1 flex-col py-1 text-[11px] ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
-              <><Icon {...ICON} strokeWidth={navIdx >= 0 && NAV[navIdx][0] === to ? 2.2 : 1.5} fill={navIdx >= 0 && NAV[navIdx][0] === to ? 'currentColor' : 'none'} fillOpacity={0.18} />{label}</>
+            <NavLink key={to} to={to} end className={({ isActive }) => `tap relative flex-1 flex-col py-1 text-[11px] ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
+              <>{to === '/trash'
+                ? <TrashTabIcon count={shelf.trash} active={navIdx >= 0 && NAV[navIdx][0] === to} />
+                : <Icon {...ICON} strokeWidth={navIdx >= 0 && NAV[navIdx][0] === to ? 2.2 : 1.5} fill={navIdx >= 0 && NAV[navIdx][0] === to ? 'currentColor' : 'none'} fillOpacity={0.18} />}{label}
+                {to === '/trash' && <TabBadge n={shelf.trash} />}{to === '/archive' && <TabBadge n={shelf.archive} />}</>
             </NavLink>
           ))}
         </div>

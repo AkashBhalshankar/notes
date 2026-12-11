@@ -16,6 +16,7 @@ import { COVERS, MOOD_EMOJI, TAPES } from './tape';
 import { loadHandFonts } from '../../lib/fonts';
 import { wasRestored } from '../../lib/restored';
 import { setOpenFrom } from '../../lib/openFrom';
+import { TRASH_DAYS } from '../../db/queries';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -86,6 +87,8 @@ export function NoteCard(p: Props) {
   const tilt =((n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % 5 - 2) * 0.7;
   const fresh = Date.now() - n.createdAt < 2500;
   const [restoredNow] = useState(() => wasRestored(n.id));
+  const left = n.deletedAt === undefined ? 0 : Math.max(0, Math.ceil(TRASH_DAYS - (Date.now() - n.deletedAt) / 864e5));
+  const age = n.deletedAt === undefined ? 0 : 1 - left / TRASH_DAYS; // 0 fresh, 1 about to go
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform), transition,
     zIndex: isDragging ? 20 : undefined, touchAction: 'pan-y',
@@ -150,10 +153,10 @@ export function NoteCard(p: Props) {
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
-        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
+        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, '--age': age, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
           isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held || armedUi ? 'holding' : ''} ${fresh ? 'stick-in' : ''} ${restoredNow ? 'unfold-in' : ''}`}
-        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined}
+        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-trash={n.deletedAt !== undefined ? (left <= 3 ? 'last' : '') : undefined} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined}
         onClick={(e) => { if (p.selecting) { p.onToggleSelect(n.id); return; } setOpenFrom(e.currentTarget.getBoundingClientRect()); p.onOpen(n); }}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
@@ -162,7 +165,7 @@ export function NoteCard(p: Props) {
       >
         {p.selecting && (
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${
-            p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? 'âœ“' : ''}</span>
+            p.selected ? 'tick-pop border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? 'âœ“' : ''}</span>
         )}
         {(n.paper === 'crumple' || n.paper === 'grid' || n.paper === 'dotted') && <span aria-hidden className="paper-fx" />}
         {n.frame === 'squiggle' && <span aria-hidden className="frame-squig" />}
@@ -212,6 +215,12 @@ export function NoteCard(p: Props) {
         {n.mood !== undefined && !p.compact && <span aria-hidden className="mood-dot">{MOOD_EMOJI[n.mood]}</span>}
         {n.back && !p.compact && !p.selecting && (
           <button type="button" aria-label={flipped ? 'Flip to front' : 'Flip note'} className="flip-btn" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setFlips((f) => f + 1); haptic(8); }}><RotateCw size={15} aria-hidden /></button>
+        )}
+        {n.deletedAt !== undefined && !p.compact && (
+          <span className="trash-left" aria-label={`${left} days left in trash`}>
+            <span className="trash-left-bar" style={{ width: `${(left / TRASH_DAYS) * 100}%` }} />
+            <span className="trash-left-text">{left <= 0 ? 'goes today' : `${left} day${left === 1 ? '' : 's'} left`}</span>
+          </span>
         )}
         {!p.compact && <p className="stamp" aria-hidden>{format(n.updatedAt, 'EEE d MMM').toLowerCase()}</p>}
         {p.onMenu && !p.selecting && (

@@ -1,4 +1,4 @@
-let on = false;
+﻿let on = false;
 let ctx: AudioContext | undefined;
 export const setSounds = (v: boolean) => { on = v; };
 
@@ -25,7 +25,7 @@ function tone(c: AudioContext, start: number, f0: number, f1: number, dur: numbe
   o.connect(g).connect(c.destination); o.start(start); o.stop(start + dur + 0.02);
 }
 
-export type BlipKind = 'tick' | 'done' | 'pop' | 'crunch' | 'swish' | 'thunk' | 'sparkle';
+export type BlipKind = 'tick' | 'done' | 'pop' | 'crunch' | 'swish' | 'thunk' | 'sparkle' | 'shred' | 'slam' | 'zip' | 'lid';
 
 /** Tiny synthesized sounds, no audio files. Silent unless the user turned sounds on. */
 export function blip(kind: BlipKind = 'tick') {
@@ -37,7 +37,17 @@ export function blip(kind: BlipKind = 'tick') {
       noise(c, t + 0.16, 0.12, 0.4, 3800, 0.8); tone(c, t + 0.34, 150, 60, 0.18, 0.28);
       return;
     }
-    if (kind === 'swish') { noise(c, t, 0.22, 0.3, 700, 0.9, 3200); return; }
+    if (kind === 'shred') { // paper shredder whirr: low buzz plus ripping noise
+      const o = c.createOscillator(); const g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(130, t + 0.5);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.65);
+      for (let i = 0; i < 5; i++) noise(c, t + i * 0.1, 0.1, 0.25, 2800 + i * 300, 0.7);
+      return;
+    }
+    if (kind === 'slam') { tone(c, t, 120, 40, 0.25, 0.4); noise(c, t, 0.08, 0.35, 900); return; }
+    if (kind === 'lid') { tone(c, t, 260, 110, 0.1, 0.22); noise(c, t, 0.03, 0.15, 2200); return; }
+    if (kind === 'zip') { noise(c, t, 0.28, 0.25, 500, 0.9, 3600); tone(c, t + 0.2, 700, 1400, 0.14, 0.05); return; }    if (kind === 'swish') { noise(c, t, 0.22, 0.3, 700, 0.9, 3200); return; }
     if (kind === 'thunk') { tone(c, t, 220, 70, 0.12, 0.3); noise(c, t, 0.04, 0.2, 1800); return; }
     if (kind === 'sparkle') { [1568, 2093, 2637, 3136].forEach((f, i) => tone(c, t + i * 0.05, f, f * 1.01, 0.18, 0.04)); return; }
     const notes = kind === 'done' ? [660, 880, 1175] : kind === 'pop' ? [520] : [440];
@@ -51,3 +61,4 @@ export function primeAudio() {
   const go = () => { try { void audio().resume(); } catch { /* ignore */ } };
   addEventListener('pointerdown', go, { once: true, passive: true });
 }
+

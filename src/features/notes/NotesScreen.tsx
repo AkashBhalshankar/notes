@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Archive, ArchiveRestore, Folder, Hash, Palette, Pin, RotateCcw, Trash2, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { format } from 'date-fns';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { db } from '../../db/db';
@@ -14,6 +15,7 @@ import { useUI } from '../../app/store';
 import { haptic } from '../../lib/haptics';
 import { blip } from '../../lib/sound';
 import { markRestored } from '../../lib/restored';
+import { bounceTab, flyTo, shred } from '../../lib/shred';
 import { allTags, filterNotes, groupByAge, groupPinned, type SortKey, type View } from './filter';
 import { NoteGrid } from './NoteGrid';
 import { NoteCard } from './NoteCard';
@@ -54,8 +56,16 @@ export function NotesScreen({ view }: { view: View }) {
   );
   const canReorder = view === 'notes' && ui.sort === 'manual' && !ui.query;
   const filtering = !!(ui.query || ui.tag || ui.notebookId);
-  const grouped = view === 'notes' && (ui.sort === 'edited' || ui.sort === 'created');
-  const groups = useMemo(() => (grouped ? groupByAge(others, ui.sort === 'created' ? 'createdAt' : 'updatedAt') : []), [others, grouped, ui.sort]);
+  const shelf = view === 'archive' && !ui.query; // Archive reads like a shelf, one tab per month
+  const grouped = shelf || (view === 'notes' && (ui.sort === 'edited' || ui.sort === 'created'));
+  const groups = useMemo((): [string, Note[]][] => {
+    if (shelf) {
+      const by = new Map<string, Note[]>();
+      for (const n of others) { const k = format(n.updatedAt, 'MMMM yyyy'); by.set(k, [...(by.get(k) ?? []), n]); }
+      return [...by];
+    }
+    return grouped ? groupByAge(others, ui.sort === 'created' ? 'createdAt' : 'updatedAt') : [];
+  }, [others, grouped, shelf, ui.sort]);
 
   // One-time tip for touch users once they have a note to try it on.
   useEffect(() => {
@@ -89,13 +99,23 @@ export function NotesScreen({ view }: { view: View }) {
     const go = () => undoable(to ? `Archived ${ids.length}` : `Unarchived ${ids.length}`, ids,
       () => { if (!to) markRestored(ids); return setArchived(ids, to); },
       async () => { if (to) markRestored(ids); await setArchived(ids, !to); if (to && pins.length) await bulkUpdate(pins, { pinned: true }); });
+    if (!to) { blip('zip'); flyTo(ids, '/', go); return; } // unarchive: fly to the Notes tab
     // Fold the card in half and slide it toward the tab bar, then archive it.
     const els = ids.flatMap((id) => [...document.querySelectorAll<HTMLElement>(`article[data-note-id="${id}"]`)]);
-    if (!to || !els.length || document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
-    els.forEach((e) => { e.style.setProperty('--fall', `${Math.max(120, window.innerHeight - e.getBoundingClientRect().top - 60)}px`); e.setAttribute('data-fold', ''); });
-    window.setTimeout(go, 480);
+    if (!els.length || document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+    els.forEach((e, i) => { e.style.setProperty('--fall', `${Math.max(120, window.innerHeight - e.getBoundingClientRect().top - 60)}px`); e.style.animationDelay = `${i * 60}ms`; e.setAttribute('data-fold', ''); });
+    window.setTimeout(() => { go(); blip('lid'); bounceTab('/archive'); }, 480 + (els.length - 1) * 60);
   };
-  const restore = (ids: string[]) => { markRestored(ids); blip('swish'); return restoreFromTrash(ids); };
+  const restore = (ids: string[]) => new Promise<void>((done) => {
+    blip('zip');
+    flyTo(ids, '/', () => { markRestored(ids); void restoreFromTrash(ids).then(() => done()); });
+  });
+  const forever = (ids: string[]) => {
+    const els = ids.flatMap((id) => [...document.querySelectorAll<HTMLElement>(`article[data-note-id="${id}"]`)]);
+    const ran = els.map((e, i) => shred(e, i * 80)).some(Boolean);
+    blip('shred'); haptic([12, 20, 12, 20, 12]);
+    window.setTimeout(() => void deleteForever(ids), ran ? 650 + els.length * 80 : 0);
+  };
   const trash = (ns: Note[]) => {
     const ids = ns.map((n) => n.id);
     const go = () => undoable(`Moved ${ids.length} to trash`, ids, () => moveToTrash(ids), () => restore(ids));
@@ -104,14 +124,15 @@ export function NotesScreen({ view }: { view: View }) {
     if (!els.length || root.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) { blip('crunch'); go(); return; }
     // Crumple, toss toward the bottom, puff of paper bits, crunch.
     blip('crunch'); haptic([18, 40, 30]);
-    els.forEach((e) => {
+    els.forEach((e, i) => {
+      e.style.animationDelay = `${i * 60}ms`;
       const r = e.getBoundingClientRect();
       e.style.setProperty('--fall', `${Math.max(120, window.innerHeight - r.top - 40)}px`);
       e.style.setProperty('--drift', `${(window.innerWidth / 2 - (r.left + r.width / 2)) * 0.35}px`);
       e.setAttribute('data-crumple', '');
       void import('../../lib/burst').then((m) => m.burst(r.left + r.width / 2, r.top + r.height / 2, 'paper'));
     });
-    window.setTimeout(go, 620);
+    window.setTimeout(() => { go(); blip('lid'); bounceTab('/trash'); }, 620 + (els.length - 1) * 60);
   };
 
   const reorder = (section: 'pinned' | 'others') => (ids: string[]) => {
@@ -153,7 +174,7 @@ export function NotesScreen({ view }: { view: View }) {
 
   const menuItems = (n: Note): [string, () => void][] =>
     view === 'trash'
-      ? [['Restore', () => void restore([n.id])], ['Delete forever', () => { void askConfirm('Delete this note forever?', { ok: 'Delete' }).then((ok) => { if (ok) void deleteForever([n.id]); }); }]]
+      ? [['Restore', () => void restore([n.id])], ['Delete forever', () => { void askConfirm('Delete this note forever?', { ok: 'Delete' }).then((ok) => { if (ok) forever([n.id]); }); }]]
       : [
           ['Select', () => ui.toggleSelect(n.id)],
           [n.pinned ? 'Unpin' : 'Pin to top', () => void bulkUpdate([n.id], { pinned: !n.pinned })],
@@ -171,7 +192,7 @@ export function NotesScreen({ view }: { view: View }) {
   };
 
   return (
-    <div className={`pb-28 ${emptying ? 'emptying' : ''}`}>
+    <div className={`pb-28 view-${view} ${emptying ? 'emptying' : ''}`}>
       <h1 className="sr-only">{view === 'archive' ? 'Archive' : view === 'trash' ? 'Trash' : 'Notes'}</h1>
       {selecting ? (
         <div className="sticky top-2 z-30 mx-2 mt-[env(safe-area-inset-top)] rise soft-card px-1.5 py-1 shadow-xl">
@@ -190,7 +211,7 @@ export function NotesScreen({ view }: { view: View }) {
             ) : (
               <>
                 <IconButton label="Restore" onClick={() => { void restore(selected); ui.clearSelection(); }}><RotateCcw size={18} aria-hidden /></IconButton>
-                <IconButton label="Delete forever" onClick={() => { void askConfirm(`Delete ${selected.length} notes forever?`, { ok: 'Delete' }).then((ok) => { if (ok) { void deleteForever(selected); ui.clearSelection(); } }); }}><Trash2 size={18} aria-hidden /></IconButton>
+                <IconButton label="Delete forever" onClick={() => { void askConfirm(`Delete ${selected.length} notes forever?`, { ok: 'Delete' }).then((ok) => { if (ok) { forever(selected); ui.clearSelection(); } }); }}><Trash2 size={18} aria-hidden /></IconButton>
               </>
             )}
           </div>
@@ -235,8 +256,8 @@ export function NotesScreen({ view }: { view: View }) {
             <button className="tint press px-3.5 py-1.5 text-sm font-medium text-accent" disabled={emptying} onClick={() => {
               void askConfirm('Empty trash? This cannot be undone.', { ok: 'Empty' }).then((ok) => {
                 if (!ok) return;
-                setEmptying(true); haptic(25); blip('thunk'); void import('../../lib/burst').then((m) => m.burst(window.innerWidth / 2, window.innerHeight * 0.6, 'paper'));
-                setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
+                setEmptying(true); haptic(25); blip('swish'); void import('../../lib/burst').then((m) => m.burst(window.innerWidth / 2, window.innerHeight * 0.6, 'paper'));
+                setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); blip('slam'); setTimeout(() => blip('sparkle'), 160); haptic([30, 40, 30]); bounceTab('/trash'); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
               });
             }}><Trash2 size={14} aria-hidden />Empty trash</button>
           )}
@@ -281,7 +302,7 @@ export function NotesScreen({ view }: { view: View }) {
         {others.length > 0 && (grouped
           ? groups.map(([label, list]) => (
             <section key={label} aria-label={label}>
-              <h2 className="mb-1.5 mt-3 text-xs font-semibold text-muted">{label}</h2>
+              <h2 className={shelf ? 'shelf-tab' : 'mb-1.5 mt-3 text-xs font-semibold text-muted'}>{shelf ? `Archived in ${label}` : label}{shelf && <span className="ml-2 opacity-60">{list.length}</span>}</h2>
               <NoteGrid notes={list} sortable={false} onReorder={reorder('others')} {...gridProps} />
             </section>))
           : <NoteGrid notes={others} sortable={canReorder} onReorder={reorder('others')} {...gridProps} />)}

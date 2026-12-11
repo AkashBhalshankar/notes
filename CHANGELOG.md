@@ -184,3 +184,11 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Confetti when a focus session ends and when a habit reaches a 7-day streak.
 - Buttons press down slightly when tapped.
 - All of these are skipped when reduced motion is on.
+
+## Trash and Archive motion
+- Trash: notes drop into the bin one after another, slightly crooked. Older notes wash out, each shows a "N days left" bar, and the last 3 days pulse red.
+- Delete forever shreds the note into strips that fall away, with a shredder sound. Empty trash ends with a slam and a sparkle.
+- Restore and unarchive: the note shrinks and flies to the Notes tab, which bounces, with a whoosh.
+- Archive: notes slide in from alternating sides, grouped under month tabs ("Archived in December 2026") with counts. Archiving folds the note into the tab, with a lid sound. The empty shelf has sleeping z's.
+- Tab bar: the Trash icon fills with paper as notes pile up and its lid tilts open. Archive and Trash show a count badge that rolls to the new number.
+- Select mode ticks pop on and selected notes lift. Several notes archived, deleted or restored together move in a short wave. The Undo button has a spinning rewind arrow.
