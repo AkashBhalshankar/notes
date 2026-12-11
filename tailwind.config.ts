@@ -4,7 +4,6 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      fontFamily: { display: ['"Source Serif 4"', 'Georgia', 'serif'] },
       colors: {
         bg: 'var(--bg)',
         card: 'var(--card)',

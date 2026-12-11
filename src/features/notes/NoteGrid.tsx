@@ -11,7 +11,7 @@ interface Props {
   notes: Note[]; query: string; selected: string[]; list: boolean; sortable: boolean;
   onOpen: (n: Note) => void; onToggleSelect: (id: string) => void;
   onReorder: (ids: string[]) => void;
-  onSwipe?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
+  onSwipe?: (n: Note) => void; onSwipePin?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
 }
 
 /** Masonry grid: items deal into columns in reading order; one sortable context spans all columns. */
@@ -44,7 +44,7 @@ export function NoteGrid(p: Props) {
                 {col.map(({ note, index }) => (
                   <NoteCard key={note.id} note={note} index={index} query={p.query} selecting={selecting}
                     selected={p.selected.includes(note.id)} sortable={p.sortable}
-                    onOpen={p.onOpen} onToggleSelect={p.onToggleSelect} onSwipe={p.onSwipe} onMenu={p.onMenu} />
+                    onOpen={p.onOpen} onToggleSelect={p.onToggleSelect} onSwipe={p.onSwipe} onSwipePin={p.onSwipePin} onMenu={p.onMenu} />
                 ))}
               </div>
             ))}

@@ -137,3 +137,21 @@
 - Version history: Dexie v5 table `versions`. The previous state is saved before an edit is written, at most once per 5 minutes, last 10 per note. Locked notes are never snapshotted. Versions are NOT in backups and are deleted with the note. Restore saves the current state first, then closes the editor.
 - Share as image: canvas card in the note's paper colour with the accent rule. Uses the share sheet with a file where supported, otherwise downloads the PNG. Long notes are cut at 16 lines with an ellipsis.
 - Test note: tests must not `import ... from 'vitest'` except the app smoke test; the setup file's jest-dom matchers only attach to the imported `expect`, while a second import in plain tests crashes the runner.
+
+## Responsive layout
+- Checked 7 viewports (320x568, 390x844, 844x390 landscape, 768x1024, 1024x768, 1440x900, 1920x1080) across 16 routes: no horizontal overflow.
+- Under 1024 px: bottom bar and floating + button as before. From 1024 px (`lg`): sticky left sidebar (Notes, Today, Calendar, Areas, Archive, Trash, Settings plus New note), bottom bar and floating button hidden, content area up to 1320 px wide in total.
+- Note grid goes to 5 columns when the content is 1000 px or wider. Areas grid is 3 columns from `xl`.
+- Short landscape screens (height 500 px or less): slim one-row bottom bar and a smaller + button.
+- Hover lift and tilt only on devices that can hover, so touch screens do not get stuck hover states.
+- Test note: jsdom has no CSS, so both nav bars exist there; smoke tests pick the first match.
+
+## Look B, Clean modern (chosen from previews/looks.html)
+- Palette: light page `#f4f5f7`, white cards, navy ink `#14213d`, muted `#5b6578`, one blue accent `#2563eb` (white text, 5.2:1). Dark: `#12151c` page, `#1b1f29` cards, `#e8ecf4` ink, `#6ea0ff` accent with dark text. Note colours are light pastels in light mode and deep tints in dark.
+- Type: one family (Segoe UI, Roboto, system), headings 600. Bricolage Grotesque and Source Serif removed.
+- Removed: gradient title underline, corner colour wash, springy bounce, spin and tilt, coloured FAB glow. Motion is 150 to 200 ms, press scale 0.96, list fade-in 6 px.
+- Kept: red ruled-paper margin line, lucide icons, responsive sidebar.
+- Not changed: app icons (`public/icons`) still use the old cream look; regenerate with `node scripts/make-icons.mjs` if wanted.
+
+## Look A, Calm paper (replaces look B)
+User picked it after trying B. Cream background, ink-brown text, terracotta accent `#a8431f` (white-ish text on it); dark theme is warm brown with `#e8895f` accent. Same tokens, no layout change. Share-image colours follow.

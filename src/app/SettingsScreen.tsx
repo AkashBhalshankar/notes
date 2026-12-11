@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Download, Folder, HardDrive, Palette, PenLine, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -11,7 +11,7 @@ import type { Category } from '../db/types';
 import { nanoid } from 'nanoid';
 import { DEFAULT_STYLES, PLACEHOLDERS, type PostStyle } from '../features/events/post';
 import { loadPostSettings, savePostHashtags, savePostSignature, savePostStyles } from '../features/events/postSettings';
-import { loadPrefs, useUI, type TextSize, type ThemeMode } from './store';
+import { loadPrefs, useUI, type Look, type TextSize, type ThemeMode } from './store';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -20,10 +20,18 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
     </label>
   );
 }
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="mb-6"><h2 className="mb-1 text-xs font-semibold text-muted">{title}</h2>
-    <div className="rounded-2xl border border-line bg-card px-4">{children}</div></section>
-);
+const ICONS: Record<string, LucideIcon> = { Install: Download, Appearance: Palette, Editor: PenLine, Notebooks: Folder, Backup: HardDrive };
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => {
+  const Icon = ICONS[title] ?? SlidersHorizontal;
+  return (
+    <section className="mb-5">
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
+        <span className="grid h-7 w-7 place-items-center rounded-lg text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><Icon size={16} aria-hidden /></span>{title}
+      </h2>
+      <div className="soft-card px-4">{children}</div>
+    </section>
+  );
+};
 const select = 'rounded-lg border border-line bg-paper px-2 py-1.5';
 const mb = (n: number) => `${(n / 1048576).toFixed(n > 1e8 ? 0 : 1)} MB`;
 
@@ -87,6 +95,20 @@ export function SettingsScreen() {
       <Section title="Appearance">
         <Row label="Theme"><select value={ui.theme} onChange={(e) => ui.setPref('theme', e.target.value as ThemeMode)} className={select}>
           <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></Row>
+        <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => ui.setPref('look', e.target.value as Look)} className={select}>
+          <option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
+          <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
+        <Row label="Accent colour">
+          <span className="flex items-center gap-1.5">
+            {['#a8431f', '#2563eb', '#0f766e', '#7c3aed', '#be185d', '#b6f24a'].map((c) => (
+              <button key={c} aria-label={`Accent ${c}`} aria-pressed={ui.accent === c} onClick={() => ui.setPref('accent', c)}
+                className="press h-6 w-6 rounded-full border border-line" style={{ background: c, boxShadow: ui.accent === c ? '0 0 0 2px var(--card), 0 0 0 4px var(--accent)' : undefined }} />
+            ))}
+            <button className="press ml-1 text-xs text-accent" onClick={() => ui.setPref('accent', '')}>Reset</button>
+          </span>
+        </Row>
+        <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Text size"><select value={ui.textSize} onChange={(e) => ui.setPref('textSize', e.target.value as TextSize)} className={select}>
           <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></Row>
         <Row label="Welcome tour"><button className={select} onClick={() => ui.setPref('tourSeen', false)}>Show again</button></Row>

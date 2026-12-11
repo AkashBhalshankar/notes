@@ -47,3 +47,22 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Saved searches as one-tap chips.
 - Version history (last 10 per note) with restore.
 - Share a note as a PNG card.
+
+## Responsive
+- Desktop sidebar, wider content and 5-column grid, landscape-phone bar, hover only where supported.
+
+## Look: clean modern
+- New light and dark palette with one blue accent, single font family, calmer motion.
+
+## Polish batch
+- Look picker (Calm paper, Clean modern, Dark and bold) and accent colour in Settings.
+- Note cards: template badge, checklist progress bar, line icons for pin, lock and reminder.
+- Today: hero with weekday, greeting and a reminders ring.
+- Floating pill bottom nav, illustrated empty state, serif titles, checkbox pop and haptic tick.
+- Editor options fade while typing. App icons regenerated in terracotta.
+
+## UI batch 3
+- Quick-add bar on Notes, search panel with recent searches and tags, toast countdown bar.
+- Settings sections as icon cards; high-contrast option; Sounds toggle; look step in the welcome tour (now 4 steps).
+- Desktop: the editor opens as a right-hand pane beside the list at 1280 px and wider.
+- Hover peek on long notes (desktop). Peach accent darkened for contrast.

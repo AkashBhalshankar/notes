@@ -1,13 +1,16 @@
 import { create } from 'zustand';
 import { db } from '../db/db';
 import { setHaptics } from '../lib/haptics';
+import { setSounds } from '../lib/sound';
 import type { SortKey } from '../features/notes/filter';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
+export type Look = 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
 export type TextSize = 'small' | 'medium' | 'large';
 
 interface Prefs {
   theme: ThemeMode; layout: 'grid' | 'list'; sort: SortKey; textSize: TextSize;
+  look: Look; accent: string; sounds: boolean; contrast: boolean;
   haptics: boolean; headingPopup: boolean;
   backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
   voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean;
@@ -24,7 +27,7 @@ interface UI extends Prefs {
 }
 
 const defaults: Prefs = {
-  theme: 'auto', layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
+  theme: 'auto', look: 'paper', accent: '', sounds: false, contrast: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
   voiceIntroSeen: false, indic: false, tourSeen: false,
 };
@@ -58,11 +61,19 @@ export async function loadPrefs() {
 }
 
 /** Apply theme, text size and haptics to the document. */
-export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'>) {
-  const dark = p.theme === 'dark' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { look?: Look; accent?: string; sounds?: boolean; contrast?: boolean }) {
+  const dark = p.look === 'bold' || p.look === 'midnight' || p.theme === 'dark' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.size = p.textSize;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1f1b17' : '#f6f1e9');
+  root.dataset.look = p.look ?? 'paper';
+  root.dataset.contrast = p.contrast ? 'high' : 'normal';
+  if (p.accent && /^#[0-9a-f]{6}$/i.test(p.accent)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.accent!.slice(i, i + 2), 16));
+    root.style.setProperty('--accent', p.accent);
+    root.style.setProperty('--on-accent', (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? '#1a1612' : '#ffffff');
+  } else { root.style.removeProperty('--accent'); root.style.removeProperty('--on-accent'); }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || (dark ? '#1a1612' : '#f6f1e9'));
   setHaptics(p.haptics);
+  setSounds(!!p.sounds);
 }

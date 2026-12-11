@@ -19,10 +19,10 @@ export function AreasScreen() {
   return (
     <div className="px-3 pb-32 pt-3">
       <h1 className="mb-3 text-xl font-semibold">Areas</h1>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {AREAS.map((a) => (
           <li key={a.to}>
-            <Link to={a.to} className="lift flex items-center gap-3 rounded-3xl border border-line bg-card px-4 py-4">
+            <Link to={a.to} className="lift flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-4">
               <a.icon size={24} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
               <span><span className="block font-semibold">{a.name}</span><span className="text-xs text-muted">{a.hint}</span></span>
             </Link>

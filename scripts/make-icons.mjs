@@ -33,7 +33,7 @@ function png(size, draw) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const ACCENT = [201, 134, 74, 255], PAPER = [255, 253, 246, 255], LINE = [201, 134, 74, 255], CLEAR = [0, 0, 0, 0];
+const ACCENT = [168, 67, 31, 255], PAPER = [255, 250, 240, 255], LINE = [168, 67, 31, 255], CLEAR = [0, 0, 0, 0];
 const inRound = (x, y, x0, y0, x1, y1, r) => {
   if (x < x0 || x > x1 || y < y0 || y > y1) return false;
   const cx = Math.min(Math.max(x, x0 + r), x1 - r), cy = Math.min(Math.max(y, y0 + r), y1 - r);
@@ -53,5 +53,5 @@ writeFileSync('public/icons/icon-192.png', png(192, icon(1, false)));
 writeFileSync('public/icons/icon-512.png', png(512, icon(1, false)));
 writeFileSync('public/icons/maskable-512.png', png(512, icon(0.78, true)));
 writeFileSync('public/icons/apple-touch-icon.png', png(180, icon(1, true)));
-writeFileSync('public/icons/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#c9864a"/><rect x="27" y="20" width="46" height="60" rx="5" fill="#fffdf6"/><path d="M35 36h30M35 50h30M35 64h30" stroke="#c9864a" stroke-width="3.4"/></svg>`);
+writeFileSync('public/icons/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#a8431f"/><rect x="27" y="20" width="46" height="60" rx="5" fill="#fffaf0"/><path d="M35 36h30M35 50h30M35 64h30" stroke="#a8431f" stroke-width="3.4"/></svg>`);
 console.log('icons written');

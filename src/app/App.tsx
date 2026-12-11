@@ -1,11 +1,11 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
-import { Archive, Compass, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
+import { Archive, CalendarDays, Compass, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
 import { APP_NAME } from '../config';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
-import { Toast, IconButton } from '../components/ui';
+import { Toast, IconButton, PageSkeleton } from '../components/ui';
 import { NotesScreen, startNote } from '../features/notes/NotesScreen';
 const loadEditor = () => import('../features/notes/editor/EditorSheet').then((m) => ({ default: m.EditorSheet }));
 const EditorSheet = lazy(loadEditor);
@@ -33,20 +33,29 @@ const WorkScreen = lazy(() => import('../features/work/WorkScreen').then((m) => 
 import { useSpendAlert } from '../features/money/alert';
 import { useNudges } from '../features/work/data';
 import { haptic } from '../lib/haptics';
+import { blip } from '../lib/sound';
 import { TodayScreen } from '../features/today/TodayScreen';
 const TemplatesScreen = lazy(() => import('../features/templates/TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })));
 import { Gallery } from '../features/templates/Gallery';
 import { startTemplate } from '../features/templates/create';
 import { useTemplateSync } from '../features/templates/store';
 
+const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
 const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
 
 function Shell() {
-  const { theme, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
+  const { theme, look, accent, sounds, contrast, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
   const navigate = useNavigate();
   const tour = useTour();
   const { pathname } = useLocation();
+  const navIdx = NAV.findIndex(([to]) => to === pathname);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 6);
+    h(); window.addEventListener('scroll', h, { passive: true });
+    return () => window.removeEventListener('scroll', h);
+  }, []);
   const showToast = useUI((s) => s.showToast);
   const launched = useRef(false);
   const [fab, setFab] = useState(false);
@@ -59,7 +68,7 @@ function Shell() {
   useSpendAlert(showToast);
   useNudges(showToast);
 
-  useEffect(() => { applyPrefs({ theme, textSize, haptics }); }, [theme, textSize, haptics]);
+  useEffect(() => { applyPrefs({ theme, look, accent, sounds, contrast, textSize, haptics }); }, [theme, look, accent, sounds, contrast, textSize, haptics]);
   useEffect(() => { if (indic) void loadIndicFonts(); }, [indic]);
   useEffect(() => {
     void loadTimerPrefs();
@@ -69,10 +78,17 @@ function Shell() {
   useEffect(() => {
     if (theme !== 'auto') return;
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const h = () => applyPrefs({ theme, textSize, haptics });
+    const h = () => applyPrefs({ theme, look, accent, sounds, contrast, textSize, haptics });
     mq.addEventListener('change', h);
     return () => mq.removeEventListener('change', h);
-  }, [theme, textSize, haptics]);
+  }, [theme, look, accent, sounds, contrast, textSize, haptics]);
+
+  // Tick feedback for every checkbox in the app.
+  useEffect(() => {
+    const h = (e: Event) => { if ((e.target as HTMLInputElement)?.type === 'checkbox') { haptic(8); blip('tick'); } };
+    document.addEventListener('change', h);
+    return () => document.removeEventListener('change', h);
+  }, []);
 
   // PWA: service worker toasts, launch shortcuts (?new=), share target, weekly backup nudge. Runs once.
   useEffect(() => {
@@ -136,19 +152,29 @@ function Shell() {
   }, [editingId]);
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-[900px]">
+    <div className="mx-auto min-h-[100dvh] max-w-[900px] lg:flex lg:max-w-[1320px]">
       <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-onaccent focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
-      <div className="flex items-center justify-between px-3 pt-[env(safe-area-inset-top)]">
-        <h1 className="text-xl font-semibold">{APP_NAME}</h1>
+      <aside aria-label="Sidebar" className="sticky top-0 hidden h-[100dvh] w-56 shrink-0 flex-col gap-1 border-r border-line px-3 py-5 lg:flex">
+        <p className="mb-4 px-3 text-xl font-semibold">{APP_NAME}</p>
+        {SIDE.map(([to, label, Icon]) => (
+          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isActive ? 'is-on font-semibold' : 'text-muted hover:text-ink'}`}>
+            <Icon {...ICON} />{label}
+          </NavLink>
+        ))}
+        <button onClick={() => setFab(true)} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-medium text-onaccent"><Plus size={18} strokeWidth={1.5} aria-hidden />New note</button>
+      </aside>
+      <div className="min-w-0 flex-1">
+      <div className={`sticky top-0 z-20 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 ${scrolled ? 'hdr-scrolled' : ''}`}>
+        <h1 className={`font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}>{APP_NAME}</h1>
         <div className="flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
           <IconButton label={`Theme: ${theme}`} onClick={() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light')}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>
-          <Link to="/areas" aria-label="Areas" className="tap text-muted"><Compass {...ICON} /></Link>
-          <Link to="/settings" aria-label="Settings" className="tap text-muted"><Settings {...ICON} /></Link>
+          <Link to="/areas" aria-label="Areas" className="tap text-muted lg:hidden"><Compass {...ICON} /></Link>
+          <Link to="/settings" aria-label="Settings" className="tap text-muted lg:hidden"><Settings {...ICON} /></Link>
         </div>
       </div>
 
-      <main id="main" tabIndex={-1} className="outline-none"><ErrorBoundary key={pathname} onReset={() => navigate('/')}><Suspense fallback={<p role="status" className="px-3 py-6 text-sm text-muted">Loading…</p>}><Routes>
+      <main id="main" tabIndex={-1} className="outline-none"><ErrorBoundary key={pathname} onReset={() => navigate('/')}><Suspense fallback={<PageSkeleton />}><div key={pathname} className="page-in"><Routes>
         <Route path="/" element={<NotesScreen view="notes" />} />
         <Route path="/archive" element={<NotesScreen view="archive" />} />
         <Route path="/today" element={<TodayScreen />} />
@@ -168,22 +194,24 @@ function Shell() {
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="/trash" element={<NotesScreen view="trash" />} />
         <Route path="*" element={<NotesScreen view="notes" />} />
-      </Routes></Suspense></ErrorBoundary></main>
+      </Routes></div></Suspense></ErrorBoundary></main>
+      </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto flex max-w-[900px] justify-around">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="pill-nav relative mx-auto flex max-w-[460px] justify-around rounded-full px-1.5 py-1">
+          {navIdx >= 0 && <div aria-hidden className="pointer-events-none absolute inset-y-1 left-1.5 right-1.5"><div className="nav-slider" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${navIdx * 100}%)` }} /></div>}
           {NAV.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => `tap flex-1 flex-col py-1.5 text-xs ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
-              <Icon {...ICON} />{label}
+            <NavLink key={to} to={to} end className={({ isActive }) => `tap flex-1 flex-col py-1 text-[11px] ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
+              <><Icon {...ICON} />{label}</>
             </NavLink>
           ))}
         </div>
       </nav>
 
       {!editingId && (
-        <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2 sm:right-[max(1rem,calc(50%-434px))]">
+        <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 sm:right-[max(1rem,calc(50%-434px))] lg:hidden">
           <button aria-label="New note" aria-haspopup="dialog" onClick={() => setFab(true)}
-            className="fab flex h-14 w-14 items-center justify-center rounded-full bg-accent text-onaccent"><Plus size={28} strokeWidth={1.5} aria-hidden /></button>
+            className="fab press flex h-14 w-14 items-center justify-center rounded-full bg-accent text-onaccent"><Plus size={28} strokeWidth={2} aria-hidden className={`transition-transform duration-200 ${fab ? 'rotate-45' : ''}`} /></button>
         </div>
       )}
 

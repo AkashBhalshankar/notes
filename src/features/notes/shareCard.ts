@@ -1,7 +1,7 @@
 import type { Note } from '../../db/types';
 import { download } from '../backup/backup';
 
-const PAPER = ['#fffaf0', '#fde2e4', '#fff1c9', '#dff3e3', '#d9ecf7', '#e8dff5', '#f3e3d3'];
+const PAPER = ['#ffffff', '#fde8ee', '#fff7d6', '#e3f6ea', '#e3eefe', '#ece6fb', '#ece9e4'];
 
 /** Greedy word wrap. `width(s)` measures a string; words longer than a line are split. Stops at `maxLines` with an ellipsis. */
 export function wrapLines(text: string, width: (s: string) => number, max: number, maxLines: number): string[] {
@@ -44,7 +44,7 @@ async function draw(n: Pick<Note, 'title' | 'text' | 'color'>): Promise<Blob> {
   const H = Math.max(720, PAD + tl.length * 78 + (tl.length ? 36 : 0) + bl.length * 58 + PAD + 60);
   c.width = W; c.height = H;
   g.fillStyle = PAPER[n.color] ?? PAPER[0]; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#c53d24'; g.fillRect(PAD, PAD - 28, 72, 8); // the accent rule
+  g.fillStyle = '#a8431f'; g.fillRect(PAD, PAD - 28, 72, 8); // the accent rule
   g.fillStyle = '#2f261d'; g.textBaseline = 'top';
   let y = PAD;
   g.font = titleFont; tl.forEach((l) => { g.fillText(l, PAD, y); y += 78; });

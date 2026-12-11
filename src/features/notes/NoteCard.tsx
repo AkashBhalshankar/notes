@@ -3,12 +3,14 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { m, useReducedMotion } from 'framer-motion';
 import type { Note } from '../../db/types';
-import { COLORS } from '../../components/ui';
+import { noteTint } from '../../components/ui';
 import { splitMatches } from '../../lib/text';
 import { format } from 'date-fns';
 import { useAttachmentUrl } from '../media/useAttachmentUrl';
 import { getTemplate } from '../templates/store';
 import { formatINR } from '../../lib/format';
+import { Archive, Bell, Lock, Pin } from 'lucide-react';
+import { haptic } from '../../lib/haptics';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -18,7 +20,7 @@ interface Props {
   note: Note; index: number; query: string; selecting: boolean; selected: boolean;
   sortable: boolean; compact?: boolean;
   onOpen: (n: Note) => void; onToggleSelect: (id: string) => void;
-  onSwipe?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
+  onSwipe?: (n: Note) => void; onSwipePin?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
 }
 
 export function NoteCard(p: Props) {
@@ -29,6 +31,9 @@ export function NoteCard(p: Props) {
   });
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
+  const passed = useRef(false);
+  const [peek, setPeek] = useState<{ x: number; y: number } | null>(null);
+  const peekTimer = useRef<number>();
   const longPress = useRef<number>();
   const thumb = useAttachmentUrl(n.locked ? undefined : n.attachmentIds[0]);
 
@@ -44,17 +49,24 @@ export function NoteCard(p: Props) {
     if (!p.sortable) longPress.current = window.setTimeout(() => p.onToggleSelect(n.id), 450);
   };
   const onTouchMove = (e: React.TouchEvent) => {
-    const s = start.current; if (!s || !p.onSwipe || p.selecting) return;
+    const s = start.current; if (!s || (!p.onSwipe && !p.onSwipePin) || p.selecting) return;
     const t = e.touches[0];
     const mx = t.clientX - s.x, my = t.clientY - s.y;
     if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(longPress.current);
     if (!s.swiping && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.5) s.swiping = true;
-    if (s.swiping) setDx(mx);
+    if (s.swiping) {
+      const ok = mx < 0 ? !!p.onSwipe : !!p.onSwipePin;
+      const v = ok ? mx : mx / 4;
+      setDx(v);
+      const over = Math.abs(v) > 90;
+      if (over && !passed.current) haptic(12);
+      passed.current = over;
+    }
   };
   const onTouchEnd = () => {
     clearTimeout(longPress.current);
-    if (start.current?.swiping && Math.abs(dx) > 90) p.onSwipe?.(n);
-    setDx(0); start.current = null;
+    if (start.current?.swiping && Math.abs(dx) > 90) (dx < 0 ? p.onSwipe : p.onSwipePin)?.(n);
+    setDx(0); start.current = null; passed.current = false;
   };
 
   const tpl = n.templateId && !n.locked ? getTemplate(n.templateId) : undefined;
@@ -70,30 +82,40 @@ export function NoteCard(p: Props) {
   const emptyCard = !n.title && !preview && !items.length && !thumb && !n.locked && !lines.length;
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...(p.sortable && !p.selecting ? listeners : {})}>
+    <div ref={setNodeRef} style={style} className="relative" {...attributes} {...(p.sortable && !p.selecting ? listeners : {})}>
+      {dx !== 0 && (
+        <div aria-hidden className={`absolute inset-x-0 bottom-3 top-0 flex items-center rounded-2xl px-5 text-onaccent ${dx < 0 ? 'justify-end' : 'justify-start'}`}
+          style={{ background: 'var(--accent)', opacity: Math.min(1, Math.abs(dx) / 90) }}>
+          {dx < 0 ? <Archive size={22} style={{ transform: `scale(${Math.abs(dx) > 90 ? 1.25 : 1})`, transition: 'transform .15s' }} /> : <Pin size={22} style={{ transform: `scale(${dx > 90 ? 1.25 : 1})`, transition: 'transform .15s' }} />}
+        </div>
+      )}
       <m.article
         initial={reduce ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0, x: dx }}
-        whileHover={reduce || p.selecting ? undefined : { y: -3, rotate: -0.4 }}
+        animate={{ opacity: 1, y: 0, x: dx, scale: isDragging ? 1.04 : 1, rotate: isDragging ? 1.2 : 0 }}
+        whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
-        style={{ background: COLORS[n.color], opacity: isDragging ? 0.9 : undefined }}
+        style={{ ...noteTint(n), opacity: isDragging ? 0.9 : undefined }}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
-          isDragging ? 'shadow-md' : 'shadow-sm'} ${p.selected ? 'ring-2 ring-accent' : ''}`}
+          isDragging ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''}`}
         onClick={() => (p.selecting ? p.onToggleSelect(n.id) : p.onOpen(n))}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+        onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
+        onMouseLeave={() => { clearTimeout(peekTimer.current); setPeek(null); }}
         onContextMenu={(e) => { if (!p.sortable) { e.preventDefault(); p.onToggleSelect(n.id); } }}
       >
         {p.selecting && (
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${
             p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
         )}
-        {n.pinned && !p.selecting && <span aria-label="Pinned" className="absolute right-2 top-2 text-xs">📌</span>}
+        {n.pinned && !p.selecting && <Pin aria-label="Pinned" size={14} className="absolute right-2.5 top-2.5 rotate-45 text-accent" />}
+        {tpl && !p.compact && <span className="badge mb-1.5" style={{ color: 'var(--accent)' }}>{tpl.name}</span>}
         {thumb && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
         {n.locked ? (
-          <p className="text-sm text-muted">Locked note</p>
+          <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />Locked note</p>
         ) : items.length ? (
+          <>
           <ul className="space-y-0.5 text-sm">
             {items.slice(0, p.compact ? 3 : 6).map((i) => (
               <li key={i.id} className={i.done ? 'text-muted line-through' : ''}>
@@ -102,17 +124,23 @@ export function NoteCard(p: Props) {
             ))}
             {items.length > 6 && <li className="text-muted">+{items.length - 6} more</li>}
           </ul>
+          {!p.compact && items.length > 1 && (
+            <div className="mt-2" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={items.filter((i) => i.done).length}>
+              <div className="bar-track"><div className="bar-fill" style={{ width: `${(items.filter((i) => i.done).length / items.length) * 100}%` }} /></div>
+            </div>
+          )}
+          </>
         ) : (
           preview && <p className="whitespace-pre-line break-words text-sm text-ink/80"><Hl text={p.compact ? preview.slice(0, 80) : preview} q={p.query} /></p>
         )}
         {emptyCard && <p className="text-sm italic text-muted">Empty note</p>}
         {lines.length > 0 && !p.compact && <ul className="mt-1 space-y-0.5 text-xs text-ink/70">{lines.map((l) => <li key={l} className="truncate">{l}</li>)}</ul>}
         {n.remindAt && !n.remindFired && !p.compact && (
-          <p className="mt-2 text-xs text-accent">🔔 {format(n.remindAt, 'd MMM, h:mm a')}</p>
+          <p className="mt-2 flex items-center gap-1 text-xs text-accent"><Bell size={12} aria-hidden />{format(n.remindAt, 'd MMM, h:mm a')}</p>
         )}
         {n.tags.length > 0 && !p.compact && (
           <div className="mt-2 flex flex-wrap gap-1">
-            {n.tags.map((t) => <span key={t} className="rounded-full bg-black/10 px-2 py-0.5 text-xs">#{t}</span>)}
+            {n.tags.map((t) => <span key={t} className="badge">#{t}</span>)}
           </div>
         )}
         {p.onMenu && !p.selecting && (
@@ -122,6 +150,12 @@ export function NoteCard(p: Props) {
             onClick={(e) => { e.stopPropagation(); p.onMenu?.(n, e.currentTarget); }}>⋯</button>
         )}
       </m.article>
+      {peek && (
+        <div aria-hidden className="pop soft-card pointer-events-none fixed z-[60] max-h-64 w-72 overflow-hidden p-3 text-sm shadow-2xl" style={{ left: peek.x, top: peek.y, ...noteTint(n) }}>
+          {n.title && <p className="mb-1 font-semibold">{n.title}</p>}
+          <p className="whitespace-pre-line break-words">{n.text.slice(0, 600)}</p>
+        </div>
+      )}
     </div>
   );
 }

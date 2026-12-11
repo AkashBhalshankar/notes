@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { nanoid } from 'nanoid';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { useOpen } from '../../components/ui';
 import type { ColumnSchema, FieldSchema } from '../../db/types';
 import { groupTimetable, paceHint, percent, trendPoints } from '../study/stats';
 import { loadCategories, DEFAULT_CATEGORIES, OTHER } from '../today/categories';
@@ -9,7 +11,8 @@ import { formatINR } from '../../lib/format';
 import { settleUp } from '../money/calc';
 
 type Item = { id: string; text: string; done: boolean };
-const box = 'w-full rounded-lg border border-line bg-paper/80 px-2.5 py-1.5 text-sm outline-none focus:border-accent';
+const box = 'w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]';
+const addBtn = 'press inline-flex items-center gap-1.5 rounded-full tint-dash px-3.5 py-1.5 text-sm font-medium text-accent';
 const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : /^[\w.-]+\.[a-z]{2,}/i.test(u) ? `https://${u}` : '');
 
 function Checklist({ value, onChange, label }: { value: Item[]; onChange: (v: Item[]) => void; label: string }) {
@@ -17,18 +20,18 @@ function Checklist({ value, onChange, label }: { value: Item[]; onChange: (v: It
   const add = () => { const t = text.trim(); if (t) { onChange([...value, { id: nanoid(6), text: t, done: false }]); setText(''); } };
   return (
     <div>
-      <ul className="space-y-1">
+      <ul className="space-y-1.5">
         {value.map((it) => (
-          <li key={it.id} className="flex items-center gap-2 text-sm">
+          <li key={it.id} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm soft-card">
             <input type="checkbox" aria-label={`Done: ${it.text}`} checked={it.done} className="h-4 w-4 accent-[var(--accent)]"
               onChange={() => onChange(value.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)))} />
             <span className={`flex-1 ${it.done ? 'text-muted line-through' : ''}`}>{it.text}</span>
-            <button aria-label={`Remove ${it.text}`} className="px-1 text-muted" onClick={() => onChange(value.filter((x) => x.id !== it.id))}>✕</button>
+            <button aria-label={`Remove ${it.text}`} className="rounded-full p-1 text-muted transition-colors hover:text-accent" onClick={() => onChange(value.filter((x) => x.id !== it.id))}><X size={14} /></button>
           </li>
         ))}
       </ul>
-      <input aria-label={`Add to ${label}`} placeholder="+ add" value={text} onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} onBlur={add} className={`${box} mt-1`} />
+      <input aria-label={`Add to ${label}`} placeholder="Add item" value={text} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} onBlur={add} className={`${box} mt-2`} />
     </div>
   );
 }
@@ -38,9 +41,9 @@ function Tags({ value, onChange }: { value: string[]; onChange: (v: string[]) =>
   const add = (raw: string) => { const t = raw.trim().replace(/^#/, ''); if (t && !value.includes(t)) onChange([...value, t]); setText(''); };
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {value.map((t) => <button key={t} aria-label={`Remove ${t}`} className="rounded-full bg-black/10 px-2 py-0.5 text-xs" onClick={() => onChange(value.filter((x) => x !== t))}>#{t} ✕</button>)}
-      <input aria-label="Add topic" placeholder="+ add" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text && add(text)}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(text); } }} className="w-20 bg-transparent text-sm outline-none" />
+      {value.map((t) => <button key={t} aria-label={`Remove ${t}`} className="press inline-flex items-center gap-1 rounded-full tint px-2.5 py-1 text-xs font-medium text-accent" onClick={() => onChange(value.filter((x) => x !== t))}>#{t} <X size={12} /></button>)}
+      <input aria-label="Add topic" placeholder="Add topic" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text && add(text)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(text); } }} className="w-24 rounded-full bg-transparent px-2 py-1 text-sm outline-none placeholder:text-muted" />
     </div>
   );
 }
@@ -49,21 +52,21 @@ type Row = { id: string } & Record<string, unknown>;
 
 function RowsEditor({ columns, value, onChange, label, categories }: { columns: ColumnSchema[]; value: Row[]; onChange: (v: Row[]) => void; label: string; categories: string[] }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {value.map((row, i) => (
-        <div key={row.id} className="rounded-lg border border-line bg-paper/60 p-2">
+        <div key={row.id} className="rise rounded-2xl p-3.5 soft-card">
           <div className="grid gap-2 sm:grid-cols-2">
             {columns.map((c) => (
               <div key={c.id}>
-                <span className="mb-0.5 block text-xs text-muted">{c.label}</span>
+                <span className="mb-1 block text-xs font-medium text-muted">{c.label}</span>
                 <FieldInput field={c} value={row[c.id]} categories={categories} onChange={(v) => onChange(value.map((r) => (r.id === row.id ? { ...r, [c.id]: v } : r)))} />
               </div>
             ))}
           </div>
-          <button aria-label={`Remove ${label} row ${i + 1}`} className="mt-1 text-xs text-muted underline" onClick={() => onChange(value.filter((r) => r.id !== row.id))}>Remove</button>
+          <button aria-label={`Remove ${label} row ${i + 1}`} className="press mt-2.5 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-muted transition-colors hover:text-accent" onClick={() => onChange(value.filter((r) => r.id !== row.id))}><Trash2 size={12} /> Remove</button>
         </div>
       ))}
-      <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => onChange([...value, { id: nanoid(6) }])}>+ Add {label.toLowerCase().replace(/ \(.*/, '')}</button>
+      <button className={addBtn} onClick={() => onChange([...value, { id: nanoid(6) }])}><Plus size={14} /> Add {label.toLowerCase().replace(/ \(.*/, '')}</button>
     </div>
   );
 }
@@ -92,7 +95,7 @@ export function FieldInput({ field, value, onChange, categories }: { field: Colu
     case 'rating': return (
       <div role="radiogroup" aria-label={field.label} className="flex">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className="tap text-xl"
+          <button key={n} role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className="tap press text-2xl transition-colors" style={{ color: (value as number) >= n ? 'var(--accent)' : 'var(--muted)' }}
             onClick={() => onChange(value === n ? undefined : n)}>{(value as number) >= n ? '★' : '☆'}</button>
         ))}
       </div>);
@@ -101,7 +104,7 @@ export function FieldInput({ field, value, onChange, categories }: { field: Colu
       return (
         <div className="flex items-center gap-2">
           <input aria-label={field.label} type="url" inputMode="url" placeholder="https://" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} className={box} />
-          {href && <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm text-accent underline">Open</a>}
+          {href && <a href={href} target="_blank" rel="noopener noreferrer" className="press shrink-0 rounded-full tint px-3 py-1.5 text-sm font-medium text-accent">Open</a>}
         </div>);
     }
   }
@@ -128,7 +131,7 @@ function Timetable({ rows }: { rows: Row[] }) {
   return (
     <div className="grid grid-cols-7 gap-1 text-[10px]" aria-label="Weekly view">
       {groupTimetable(rows).map((d) => (
-        <div key={d.day} className="min-w-0 rounded bg-black/5 p-1">
+        <div key={d.day} className="min-w-0 rounded bg-line p-1">
           <p className="font-semibold">{d.day}</p>
           {d.slots.map((s) => <p key={String(s.id)} className="truncate">{String(s.time ?? '')} {String(s.subject ?? '')}</p>)}
         </div>
@@ -143,7 +146,7 @@ function Progress({ items, date }: { items: { done: boolean }[]; date?: string }
   const days = date ? differenceInCalendarDays(parseISO(date), new Date()) : undefined;
   return (
     <div>
-      <div className="h-2 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div>
+      <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div>
       <p className="mt-1 text-xs text-muted">{done} of {items.length} done ({pct}%){days !== undefined && !Number.isNaN(days) && items.length > 0 ? ` · ${paceHint(items.length - done, days)}` : ''}</p>
     </div>
   );
@@ -168,7 +171,7 @@ function Fund({ rows, target }: { rows: Row[]; target?: number }) {
   const pct = target && target > 0 ? Math.min(100, percent(saved, target)) : 0;
   return (
     <div>
-      {target && target > 0 ? <div className="h-2 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-label="Savings progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div> : null}
+      {target && target > 0 ? <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Savings progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div> : null}
       <p className="mt-1 text-xs text-muted">{formatINR(saved)} saved{target && target > 0 ? ` of ${formatINR(target)} (${pct}%) · ${saved >= target ? 'Goal reached' : `${formatINR(target - saved)} to go`}` : '. Set a target to see progress.'}</p>
     </div>
   );
@@ -205,18 +208,18 @@ function Settle({ members, rows, budget }: { members: string[]; rows: Row[]; bud
 /** Structured fields for a template note, shown above the body. */
 export function FieldsPanel({ schema, values, onChange }: { schema: FieldSchema[]; values: Record<string, unknown>; onChange: (id: string, v: unknown) => void }) {
   const cats = useLiveQuery(loadCategories, []) ?? DEFAULT_CATEGORIES;
-  const [open, setOpen] = useState(true);
+  const [open, toggle] = useOpen('details');
   if (!schema.length) return null;
   return (
-    <section className="border-y border-line bg-card/60 px-3 py-2" aria-label="Details">
-      <button className="flex w-full items-center justify-between text-xs font-semibold text-muted" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Details <span>{open ? '▾' : '▸'}</span>
+    <section className="m-3 rounded-2xl panel p-3.5" aria-label="Details">
+      <button className="flex w-full items-center justify-between text-sm font-semibold text-ink" aria-expanded={open} onClick={toggle}>
+        Details <ChevronDown size={16} className={`text-muted transition-transform ${open ? '' : '-rotate-90'}`} />
       </button>
       {open && (
-        <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+        <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
           {schema.map((f) => (
             <div key={f.id} className={['checklist', 'tags', 'rows'].includes(f.type) ? 'sm:col-span-2' : ''}>
-              <span className="mb-0.5 block text-xs text-muted">{f.label}</span>
+              <span className="mb-1.5 block text-xs font-medium text-muted">{f.label}</span>
               <FieldInput field={f} value={values[f.id]} onChange={(v) => onChange(f.id, v)} categories={cats.map((c) => c.name)} />
               {f.widget === 'trend' && <div className="mt-2"><Trend rows={(values[f.id] as Row[]) ?? []} /></div>}
               {f.widget === 'timetable' && <div className="mt-2"><Timetable rows={(values[f.id] as Row[]) ?? []} /></div>}

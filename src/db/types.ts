@@ -19,6 +19,7 @@ export interface Note {
   items?: ChecklistItem[];
   fields?: Record<string, unknown>;
   color: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  customColor?: string; // any #rrggbb the user picked; wins over `color`
   font: FontKey;
   paper: PaperStyle;
   tags: string[];

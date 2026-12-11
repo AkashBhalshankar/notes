@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -13,7 +13,7 @@ import { liveQuery } from 'dexie';
 import { db } from '../../../db/db';
 import { deleteForever, moveToTrash, setArchived, updateNote } from '../../../db/queries';
 import type { FontKey, Note, PaperStyle } from '../../../db/types';
-import { COLORS, IconButton } from '../../../components/ui';
+import { COLORS, DropPill, NotebookIcon, IconButton, noteTint, useOpen } from '../../../components/ui';
 import { useUI } from '../../../app/store';
 import { haptic } from '../../../lib/haptics';
 import { copyText, shareNote } from '../../../lib/share';
@@ -37,7 +37,9 @@ import { EventWidgets } from '../../events/EventWidgets';
 import { scheduleRevision, spacedTimes } from '../../reminders/reminders';
 import { FormatBar } from './FormatBar';
 import { applyToLine, createHeadingHint, createSlash, type SlashState } from './extensions';
-import { clearDone, countChecked, extractItems, sinkDone, startsWithChecklist } from './content';
+import { burst } from '../../../lib/burst';
+import { blip } from '../../../lib/sound';
+import { clearDone, countChecked, countTasks, extractItems, sinkDone, startsWithChecklist } from './content';
 
 const SketchPad = lazy(() => import('../../media/SketchPad'));
 type LockState = { key: CryptoKey; meta: LockMeta };
@@ -48,6 +50,38 @@ function Thumb({ id, onClick }: { id: string; onClick: () => void }) {
     <button className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-black/10" aria-label="Open image" onClick={onClick}>
       {url && <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
     </button>
+  );
+}
+
+const COLOR_NAMES = ['Paper', 'Rose', 'Sun', 'Mint', 'Sky', 'Lilac', 'Sand'];
+
+/** One pill showing the current colour; opens a floating palette of big swatches. */
+function ColorPicker({ value, custom, onChange, onCustom }: { value: number; custom?: string; onChange: (i: number) => void; onCustom: (hex: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative shrink-0">
+      <button aria-haspopup="true" aria-expanded={open} aria-label={`Note color: ${custom ? custom : COLOR_NAMES[value]}`} onClick={() => setOpen(!open)}
+        className="press flex items-center gap-1 rounded-full border border-line bg-card p-1.5 transition-colors hover:border-accent">
+        <span className="h-5 w-5 rounded-full ring-2 ring-accent" style={{ background: custom ?? COLORS[value] }} /><ChevronDown size={14} className="text-muted" aria-hidden />
+      </button>
+      {open && (
+        <div role="radiogroup" aria-label="Note color" className="pop absolute left-0 top-full z-50 mt-2 flex w-max max-w-[calc(100vw-1.5rem)] flex-wrap gap-2.5 rounded-2xl border border-line bg-card p-3 shadow-xl">
+          {COLORS.map((c, i) => (
+            <button key={i} role="radio" aria-checked={!custom && value === i} aria-label={COLOR_NAMES[i]} title={COLOR_NAMES[i]}
+              onClick={() => { onChange(i); setOpen(false); }}
+              className="press grid h-10 w-10 place-items-center rounded-full border border-line transition-transform hover:scale-110"
+              style={{ background: c, boxShadow: !custom && value === i ? '0 0 0 2px var(--card), 0 0 0 4px var(--accent)' : undefined }}>
+              {!custom && value === i && <Check size={16} className="text-accent" />}
+            </button>
+          ))}
+          <label title="Pick any colour" aria-label="Custom colour" className="press relative grid h-10 w-10 cursor-pointer place-items-center overflow-hidden rounded-full border border-line transition-transform hover:scale-110"
+            style={{ background: custom ?? 'conic-gradient(#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f472b6,#f87171)', boxShadow: custom ? '0 0 0 2px var(--card), 0 0 0 4px var(--accent)' : undefined }}>
+            {custom ? <Check size={16} className="text-accent" /> : <Plus size={16} className="text-white drop-shadow" />}
+            <input type="color" value={custom ?? '#fff1c9'} onChange={(ev) => onCustom(ev.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+          </label>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -92,7 +126,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   // Draft lives in a ref so autosave never reads stale state.
   const draft = useRef<Note>(initial);
   const [ui, setUi] = useState({
-    title: initial.title, color: initial.color, font: initial.font, paper: initial.paper,
+    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper,
     tags: initial.tags, notebookId: initial.notebookId, pinned: initial.pinned, home: initial.home,
     attachmentIds: initial.attachmentIds, remindAt: initial.remindAt, repeat: initial.repeat, locked: initial.locked,
   });
@@ -117,6 +151,10 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
   const [notebooks, setNotebooks] = useState<{ id: string; name: string }[]>([]);
+  const [typing, setTyping] = useState(false);
+  const [extrasOpen, toggleExtras] = useOpen('editor-extras', false);
+  const [optsOpen, toggleOpts] = useOpen('editor-options');
+  const [fmtOpen, toggleFmt] = useOpen('editor-format');
   const [words, setWords] = useState(wordCount(initial.text));
   const [menu, setMenu] = useState(false);
   const [slash, setSlash] = useState<SlashState | null>(null);
@@ -158,7 +196,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       }
       if (!lk) await recordVersion(await db.notes.get(d.id)); // keep the state we are about to overwrite
       await updateNote(d.id, {
-        title: d.title, html, text, items, fields, kind: d.kind, color: d.color, font: d.font,
+        title: d.title, html, text, items, fields, kind: d.kind, color: d.color, customColor: d.customColor, font: d.font,
         paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
         locked: !!lk, attachmentIds: d.attachmentIds,
         // Only write reminder fields the user changed; the scheduler may have updated them meanwhile.
@@ -222,6 +260,8 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       setHint(null);
       const checked = countChecked(e.state.doc);
       if (checked !== lastChecked.current) {
+        const total = countTasks(e.state.doc);
+        if (checked > lastChecked.current && total >= 2 && checked === total) { burst(window.innerWidth / 2, window.innerHeight * 0.55); blip('done'); }
         lastChecked.current = checked;
         if (sinkDone(e)) return; // dispatch triggers another update with the sorted list
       }
@@ -341,8 +381,8 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       role="dialog" aria-label="Edit note"
       initial={reduce ? false : { y: '100%' }} animate={{ y: 0 }} exit={reduce ? undefined : { y: '100%' }}
       transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-      className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[900px] flex-col overflow-hidden bg-bg shadow-md"
-      style={{ background: COLORS[ui.color] }}
+      className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[900px] flex-col overflow-hidden bg-bg shadow-md xl:left-auto xl:right-0 xl:mx-0 xl:w-[min(780px,54vw)] xl:max-w-none xl:border-l xl:border-line xl:shadow-2xl"
+      style={noteTint(ui)}
     >
       <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close editor" onClick={() => void close()}>←</IconButton>
@@ -401,24 +441,20 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         </div>
       </header>
 
-      <div className="flex items-center gap-3 overflow-x-auto px-3 pb-2 text-sm">
-        <div className="flex shrink-0 gap-1.5" role="radiogroup" aria-label="Note color">
-          {COLORS.map((c, i) => (
-            <button key={i} role="radio" aria-checked={ui.color === i} aria-label={`Color ${i + 1}`}
-              onClick={() => patch({ color: i as Note['color'] })}
-              className={`h-7 w-7 rounded-full border ${ui.color === i ? 'border-2 border-accent' : 'border-line'}`} style={{ background: c }} />
-          ))}
-        </div>
-        <select aria-label="Font" value={ui.font} onChange={(e) => patch({ font: e.target.value as FontKey })} className="shrink-0 rounded-lg border border-line bg-card px-2 py-1.5">
-          {FONTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <select aria-label="Paper style" value={ui.paper} onChange={(e) => patch({ paper: e.target.value as PaperStyle })} className="shrink-0 rounded-lg border border-line bg-card px-2 py-1.5">
-          {PAPERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <select aria-label="Notebook" value={ui.notebookId ?? ''} onChange={(e) => patch({ notebookId: e.target.value || undefined })} className="shrink-0 rounded-lg border border-line bg-card px-2 py-1.5">
-          <option value="">No notebook</option>
-          {notebooks.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-        </select>
+      <div className={`flex items-start gap-1 px-3 pb-2 text-sm transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 ${typing ? 'opacity-60' : ''}`}>
+        <button type="button" aria-expanded={optsOpen} aria-label={optsOpen ? 'Hide options' : 'Show options'} onClick={toggleOpts}
+          className="press grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-card text-muted transition-colors hover:border-accent hover:text-accent">
+          <SlidersHorizontal size={16} aria-hidden />
+        </button>
+      {optsOpen && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 pl-0.5">
+        <ColorPicker value={ui.color} custom={ui.customColor} onChange={(i) => patch({ color: i as Note['color'], customColor: undefined })} onCustom={(hex) => patch({ customColor: hex })} />
+        <DropPill label="Font" value={ui.font} onChange={(k) => patch({ font: k as FontKey })}
+          options={FONTS.map(([k, l]) => ({ key: k, label: l, className: `f-${k}`, preview: <span className={`f-${k} w-6 text-lg`} aria-hidden>Aa</span> }))} />
+        <DropPill label="Paper style" value={ui.paper} onChange={(k) => patch({ paper: k as PaperStyle })}
+          options={PAPERS.map(([k, l]) => ({ key: k, label: l, preview: <span className={`paper-${k} h-6 w-8 shrink-0 overflow-hidden rounded-md border border-line`} aria-hidden /> }))} />
+        <DropPill label="Notebook" icon={<NotebookIcon />} value={ui.notebookId ?? ''} onChange={(k) => patch({ notebookId: k || undefined })}
+          options={[{ key: '', label: 'None' }, ...notebooks.map((n) => ({ key: n.id, label: n.name }))]} />
+      </div>}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
@@ -438,17 +474,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           className="w-20 bg-transparent text-xs outline-none placeholder:text-muted" />
       </div>
 
-      {(tplSchema || tpl?.widgets) && (
-        <div className="max-h-[50dvh] overflow-y-auto">
-          {tplSchema && <FieldsPanel schema={tplSchema} values={fieldValues} onChange={(id, v) => { patch({ fields: { ...draft.current.fields, [id]: v } }); setFieldValues((f) => ({ ...f, [id]: v })); }} />}
-          {tpl?.widgets && (
-            <EventWidgets widgets={tpl.widgets} noteId={initial.id} title={ui.title} fields={fieldValues} atts={atts}
-              onOpenPhoto={setViewer} onCamera={() => camRef.current?.click()} onGallery={() => galRef.current?.click()} />
-          )}
-        </div>
-      )}
-
-      <div className={`editor flex-1 overflow-y-auto px-4 py-2 text-base paper-${ui.paper} f-${ui.font}`}>
+      <div onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} className={`editor flex-1 overflow-y-auto px-4 pb-2 pt-0 text-base paper-${ui.paper} f-${ui.font}`}>
         {editor && (
           <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }} className="flex overflow-hidden rounded-lg border border-line bg-card text-sm shadow-md">
             <button className="px-3 py-2 font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}>B</button>
@@ -465,6 +491,23 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         )}
         <EditorContent editor={editor} />
       </div>
+
+      {(tplSchema || tpl?.widgets) && (
+        <div className="shrink-0 border-t border-line bg-card">
+          <button type="button" aria-expanded={extrasOpen} onClick={toggleExtras}
+            className="press flex w-full items-center justify-between px-4 py-2.5 text-sm font-semibold">
+            <span className="flex items-center gap-2"><ChevronDown size={16} className={`text-muted transition-transform ${extrasOpen ? '' : '-rotate-90'}`} aria-hidden />Details, people and photos</span>
+            <span className="text-xs font-normal text-muted">{extrasOpen ? 'Hide' : 'Show'}</span>
+          </button>
+          {extrasOpen && <div className="max-h-[45dvh] overflow-y-auto border-t border-line">
+          {tplSchema && <FieldsPanel schema={tplSchema} values={fieldValues} onChange={(id, v) => { patch({ fields: { ...draft.current.fields, [id]: v } }); setFieldValues((f) => ({ ...f, [id]: v })); }} />}
+          {tpl?.widgets && (
+            <EventWidgets widgets={tpl.widgets} noteId={initial.id} title={ui.title} fields={fieldValues} atts={atts}
+              onOpenPhoto={setViewer} onCamera={() => camRef.current?.click()} onGallery={() => galRef.current?.click()} />
+          )}
+          </div>}
+        </div>
+      )}
 
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
       <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
@@ -539,11 +582,12 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       )}
 
       <footer className="border-t border-line bg-card/80 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-between px-3 pt-1 text-xs text-muted">
+        <div className="flex items-center justify-between px-4 pt-1.5 text-xs text-muted">
           <span>{words} {words === 1 ? 'word' : 'words'}</span>
+          <button type="button" aria-expanded={fmtOpen} onMouseDown={(ev) => ev.preventDefault()} onClick={toggleFmt} className="press inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-accent"><Type size={13} aria-hidden />{fmtOpen ? 'Hide formatting' : 'Formatting'}</button>
           {inChecklist && <button className="underline" onMouseDown={(e) => e.preventDefault()} onClick={() => editor && clearDone(editor)}>Clear done</button>}
         </div>
-        {editor && <FormatBar editor={editor} onChecklist={toggleChecklist} />}
+        {editor && fmtOpen && <FormatBar editor={editor} onChecklist={toggleChecklist} />}
       </footer>
     </m.div>
   );

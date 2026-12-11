@@ -17,9 +17,10 @@ beforeEach(async () => {
 });
 
 describe('smoke', { timeout: 30000 }, () => {
-  it('first run shows 3-step tour that can be skipped, then never again', async () => {
+  it('first run shows 4-step tour that can be skipped, then never again', async () => {
     const { unmount } = render(<App />);
     expect(await screen.findByRole('dialog', { name: 'Welcome' }, { timeout: 8000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     expect(screen.getByText('Get started')).toBeInTheDocument();
@@ -35,11 +36,11 @@ describe('smoke', { timeout: 30000 }, () => {
   it('navigates between main tabs and areas', async () => {
     await db.settings.put({ key: 'tourSeen', value: true });
     render(<App />);
-    fireEvent.click(await screen.findByText('Today', {}, { timeout: 8000 }));
+    fireEvent.click((await screen.findAllByText('Today', {}, { timeout: 8000 }))[0]);
     await waitFor(() => expect(location.pathname).toBe('/today'));
     fireEvent.click(screen.getByLabelText('Areas'));
-    expect(await screen.findByText('Money', {}, { timeout: 8000 })).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Money'));
+    expect((await screen.findAllByText('Money', {}, { timeout: 8000 }))[0]).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText('Money')[0]);
     expect(await screen.findByRole('heading', { name: /money/i }, { timeout: 8000 })).toBeInTheDocument();
   });
 

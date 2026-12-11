@@ -8,13 +8,14 @@ import {
   bulkUpdate, createNote, deleteForever, emptyTrash, moveToTrash, restoreFromTrash, saveOrder, setArchived,
 } from '../../db/queries';
 import type { Note } from '../../db/types';
-import { Chip, COLORS, EmptyState, IconButton } from '../../components/ui';
+import { Chip, COLORS, DropPill, EmptyState, IconButton, NotebookIcon } from '../../components/ui';
 import { useUI } from '../../app/store';
 import { haptic } from '../../lib/haptics';
 import { allTags, filterNotes, groupPinned, type SortKey, type View } from './filter';
 import { NoteGrid } from './NoteGrid';
 import { NoteCard } from './NoteCard';
 import { SavedSearches } from './SavedSearches';
+import { QuickAddBar, SearchPanel, rememberSearch } from './QuickBars';
 
 const SORTS: [SortKey, string][] = [['manual', 'Manual'], ['edited', 'Last edited'], ['created', 'Created'], ['color', 'Color'], ['az', 'A to Z']];
 const EMPTY: Record<View, [string, string, string]> = {
@@ -28,6 +29,7 @@ export function NotesScreen({ view }: { view: View }) {
   const all = useLiveQuery(() => db.notes.toArray(), []);
   const notebooks = useLiveQuery(() => db.notebooks.orderBy('order').toArray(), []) ?? [];
   const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [tray, setTray] = useState<'color' | 'notebook' | null>(null);
 
   const notes = useMemo(
@@ -100,6 +102,7 @@ export function NotesScreen({ view }: { view: View }) {
   const gridProps = {
     query: ui.query, selected, list: ui.layout === 'list', onOpen: open, onToggleSelect: ui.toggleSelect,
     onSwipe: view === 'trash' ? undefined : (n: Note) => archive([n]),
+    onSwipePin: view === 'notes' ? (n: Note) => { void bulkUpdate([n.id], { pinned: !n.pinned }); } : undefined,
     onMenu: (n: Note, el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       setMenu({ note: n, x: Math.min(r.left, window.innerWidth - 190), y: Math.min(r.bottom, window.innerHeight - 260) });
@@ -160,7 +163,7 @@ export function NotesScreen({ view }: { view: View }) {
             <div className="flex gap-2 overflow-x-auto px-3 pb-2">
               <Chip onClick={() => { void bulkUpdate(selected, { notebookId: undefined }); ui.clearSelection(); setTray(null); }}>None</Chip>
               {notebooks.map((nb) => (
-                <Chip key={nb.id} onClick={() => { void bulkUpdate(selected, { notebookId: nb.id }); ui.clearSelection(); setTray(null); }}>{nb.name}</Chip>
+                <Chip key={nb.id} onClick={() => { void bulkUpdate(selected, { notebookId: nb.id }); ui.clearSelection(); setTray(null); }}><span className="flex items-center gap-1.5"><NotebookIcon emoji={nb.emoji} />{nb.name}</span></Chip>
               ))}
             </div>
           )}
@@ -170,17 +173,17 @@ export function NotesScreen({ view }: { view: View }) {
           <input
             id="search" type="search" aria-label="Search notes" placeholder="Search notes  ( / )" value={ui.query}
             onChange={(e) => ui.setQuery(e.target.value)}
-            className="w-full rounded-xl border border-line bg-card px-4 py-2.5 outline-none focus:border-accent"
+            onFocus={() => setSearchOpen(true)} onBlur={() => { setSearchOpen(false); rememberSearch(ui.query); }}
+            className="w-full rounded-xl border border-line bg-card px-4 py-2.5 outline-none transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]"
           />
+          {searchOpen && !ui.query && <SearchPanel tags={tags} onPick={(q) => ui.setQuery(q)} onTag={(t) => ui.setTag(t)} />}
           <div className="flex items-center gap-2 overflow-x-auto" aria-label="Filters">
-            <select aria-label="Sort notes" value={ui.sort} onChange={(e) => ui.setPref('sort', e.target.value as SortKey)}
-              className="shrink-0 rounded-full border border-line bg-card px-3 py-1.5 text-sm">
-              {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            <DropPill label="Sort notes" value={ui.sort} onChange={(k) => ui.setPref('sort', k as SortKey)}
+              options={SORTS.map(([k, l]) => ({ key: k, label: l }))} />
             {view === 'notes' && <SavedSearches />}
             {notebooks.map((nb) => (
               <Chip key={nb.id} active={ui.notebookId === nb.id} onClick={() => ui.setNotebook(ui.notebookId === nb.id ? undefined : nb.id)}>
-                {nb.emoji} {nb.name}
+                <span className="flex items-center gap-1.5"><NotebookIcon emoji={nb.emoji} />{nb.name}</span>
               </Chip>
             ))}
             {tags.map((t) => <Chip key={t} active={ui.tag === t} onClick={() => ui.setTag(ui.tag === t ? undefined : t)}>#{t}</Chip>)}
@@ -192,6 +195,7 @@ export function NotesScreen({ view }: { view: View }) {
       )}
 
       <div className="px-3 pt-2">
+        {view === 'notes' && !filtering && <QuickAddBar />}
         {view === 'notes' && !filtering && home.length > 0 && (
           <section aria-label="Home board" className="mb-4">
             <h2 className="mb-1.5 text-xs font-semibold text-muted">Home</h2>

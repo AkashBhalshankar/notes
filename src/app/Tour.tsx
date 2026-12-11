@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Lock, NotebookPen, Sunrise, type LucideIcon } from 'lucide-react';
-import { useUI } from './store';
+import { Lock, NotebookPen, Palette, Sunrise, type LucideIcon } from 'lucide-react';
+import { useUI, type Look } from './store';
 
 const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: NotebookPen, title: 'Write anything', body: 'Tap + for a note, checklist, voice note, photo or a ready-made template. Everything saves as you type.' },
   { icon: Sunrise, title: 'Today shows what matters', body: 'Bills, birthdays, exams and reminders you set appear on Today. The 🧭 Areas page holds money, health, trips and more.' },
+  { icon: Palette, title: 'Pick your look', body: 'Change it any time in Settings.' },
   { icon: Lock, title: 'Your notes stay with you', body: 'Notes live only on this device and work offline. Use Settings > Backup now and then so you never lose them.' },
 ];
+
+const LOOKS: [Look, string, string][] = [['paper', 'Paper', '#a8431f'], ['modern', 'Modern', '#2563eb'], ['bold', 'Bold', '#b6f24a'], ['lavender', 'Lavender', '#6d4fd6'], ['peach', 'Peach', '#c2381b'], ['midnight', 'Midnight', '#4cc9f0']];
 
 /** First-run intro: 3 screens, skippable. Shown once, can be replayed from Settings. */
 export function Tour({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
+  const look = useUI((s) => s.look);
+  const setPref = useUI((s) => s.setPref);
   const next = useRef<HTMLButtonElement>(null);
   const last = i === STEPS.length - 1;
   const s = STEPS[i];
@@ -26,6 +31,16 @@ export function Tour({ onClose }: { onClose: () => void }) {
         <s.icon size={48} strokeWidth={1.5} className="mx-auto text-accent" aria-hidden />
         <h2 className="mt-3 text-xl font-semibold">{s.title}</h2>
         <p className="mt-2 text-sm text-muted">{s.body}</p>
+        {s.icon === Palette && (
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {LOOKS.map(([k, label, c]) => (
+              <button key={k} onClick={() => setPref('look', k)} aria-pressed={look === k}
+                className="press rounded-xl border border-line p-2 text-xs font-medium" style={{ boxShadow: look === k ? '0 0 0 2px var(--accent)' : undefined }}>
+                <span className="mx-auto mb-1 block h-6 w-6 rounded-full" style={{ background: c }} />{label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-4 flex justify-center gap-1.5" aria-hidden>
           {STEPS.map((_, k) => <span key={k} className={`h-2 w-2 rounded-full ${k === i ? 'bg-accent' : 'bg-line'}`} />)}
         </div>

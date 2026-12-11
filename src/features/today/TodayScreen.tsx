@@ -57,14 +57,25 @@ export function TodayScreen() {
       </Row>
     ));
 
+  const planned = data.reminders.length;
+  const doneCount = data.reminders.filter((r) => r.state === 'done').length;
   const empty = notes && !data.reminders.length && !data.bills.length && !data.birthdays.length && !data.exams.length
     && !data.followups.length && !data.peopleFollowups.length && !data.revise.length && !data.due.length && !data.onThisDay.length && !data.card;
 
   return (
     <div className="px-3 pb-32 pt-3">
-      <div className="mb-4">
-        <h1 className="text-xl font-semibold">Today</h1>
-        <p className="text-sm text-muted">{format(now, 'EEEE, d MMMM')} · <Link to="/calendar" className="underline">Calendar</Link></p>
+      <div className="hero mb-4 flex items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'}</p>
+          <h1 className="text-3xl font-semibold leading-tight">{format(now, 'EEEE')}</h1>
+          <p className="text-sm text-muted">{format(now, 'd MMMM yyyy')} · <Link to="/calendar" className="text-accent underline">Calendar</Link></p>
+          <p className="mt-2 text-xs text-muted">{planned === 0 ? 'Nothing scheduled' : `${doneCount} of ${planned} reminders done`}</p>
+        </div>
+        <svg viewBox="0 0 44 44" className="h-20 w-20 shrink-0 -rotate-90" role="img" aria-label={`${doneCount} of ${planned} reminders done`}>
+          <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="4.5" />
+          <circle cx="22" cy="22" r="18" fill="none" stroke="var(--accent)" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={113.1}
+            strokeDashoffset={113.1 * (1 - (planned ? doneCount / planned : 0))} style={{ transition: 'stroke-dashoffset 0.5s var(--out)' }} />
+        </svg>
       </div>
       <div className="mb-6"><QuickAdd /></div>
 

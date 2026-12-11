@@ -20,6 +20,11 @@ export function extractItems(doc: JSONContent): ChecklistItem[] {
 
 export const startsWithChecklist = (doc: JSONContent) => doc.content?.[0]?.type === 'taskList';
 
+export const countTasks = (doc: PMNode) => {
+  let n = 0;
+  doc.descendants((node) => { if (node.type.name === 'taskItem') n++; });
+  return n;
+};
 export const countChecked = (doc: PMNode) => {
   let n = 0;
   doc.descendants((node) => { if (node.type.name === 'taskItem' && node.attrs.checked) n++; });
