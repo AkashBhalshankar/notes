@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
-import { Archive, CalendarDays, Compass, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
+import { Archive, CalendarDays, Compass, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
 import { APP_NAME } from '../config';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
@@ -54,7 +54,7 @@ const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
 
 function Shell() {
-  const { theme, look, accent, sounds, contrast, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
+  const { theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
   const navigate = useNavigate();
   const tour = useTour();
   const { pathname } = useLocation();
@@ -78,7 +78,7 @@ function Shell() {
   useSpendAlert(showToast);
   useNudges(showToast);
 
-  useEffect(() => { applyPrefs({ theme, look, accent, sounds, contrast, textSize, haptics }); }, [theme, look, accent, sounds, contrast, textSize, haptics]);
+  useEffect(() => { applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }); }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
   useEffect(() => { if (indic) void loadIndicFonts(); }, [indic]);
   useEffect(() => {
     void loadTimerPrefs();
@@ -86,12 +86,37 @@ function Shell() {
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
+    if (theme !== 'sunset') return;
+    const t = setInterval(() => applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }), 300_000);
+    return () => clearInterval(t);
+  }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
+  useEffect(() => {
     if (theme !== 'auto') return;
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const h = () => applyPrefs({ theme, look, accent, sounds, contrast, textSize, haptics });
+    const h = () => applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics });
     mq.addEventListener('change', h);
     return () => mq.removeEventListener('change', h);
-  }, [theme, look, accent, sounds, contrast, textSize, haptics]);
+  }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
+
+  // Pull down from the top of a screen to refresh it.
+  const [pull, setPull] = useState(0);
+  const [spin, setSpin] = useState(false);
+  useEffect(() => {
+    let y0 = -1;
+    const start = (e: TouchEvent) => { y0 = window.scrollY <= 0 && !document.querySelector('[role="dialog"]') ? e.touches[0].clientY : -1; };
+    const move = (e: TouchEvent) => { if (y0 < 0) return; const d = e.touches[0].clientY - y0; setPull(d > 0 ? Math.min(90, d * 0.45) : 0); };
+    const end = () => {
+      setPull((p) => {
+        if (p > 38) { haptic(10); setSpin(true); window.dispatchEvent(new Event('app-refresh')); setTimeout(() => setSpin(false), 700); }
+        return 0;
+      });
+      y0 = -1;
+    };
+    window.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('touchmove', move, { passive: true });
+    window.addEventListener('touchend', end);
+    return () => { window.removeEventListener('touchstart', start); window.removeEventListener('touchmove', move); window.removeEventListener('touchend', end); };
+  }, []);
 
   // Tick feedback for every checkbox in the app.
   useEffect(() => {
@@ -213,7 +238,7 @@ function Shell() {
           {navIdx >= 0 && <div aria-hidden className="pointer-events-none absolute inset-y-1 left-1.5 right-1.5"><div className="nav-slider" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${navIdx * 100}%)` }} /></div>}
           {NAV.map(([to, label, Icon]) => (
             <NavLink key={to} to={to} end className={({ isActive }) => `tap flex-1 flex-col py-1 text-[11px] ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}>
-              <><Icon {...ICON} strokeWidth={navIdx >= 0 && NAV[navIdx][0] === to ? 2.4 : 1.5} />{label}</>
+              <><Icon {...ICON} strokeWidth={navIdx >= 0 && NAV[navIdx][0] === to ? 2.2 : 1.5} fill={navIdx >= 0 && NAV[navIdx][0] === to ? 'currentColor' : 'none'} fillOpacity={0.18} />{label}</>
             </NavLink>
           ))}
         </div>
@@ -230,12 +255,14 @@ function Shell() {
       {fab && <Gallery onClose={() => setFab(false)} />}
       <Toast />
       <AlertHost />
+      {(pull > 4 || spin) && <div aria-hidden className="pull-dot" style={{ transform: `translate(-50%, ${spin ? 28 : pull - 18}px)`, opacity: spin ? 1 : Math.min(1, pull / 40) }}><RefreshCw size={18} className={spin ? 'animate-spin' : ''} style={spin ? undefined : { transform: `rotate(${pull * 4}deg)` }} /></div>}
       {tour.show && <Tour onClose={tour.close} />}
     </div>
   );
 }
 
 export default function App() {
+  const reduceMotionPref = useUI((s) => s.reduceMotion);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     (async () => {
@@ -246,5 +273,5 @@ export default function App() {
       setReady(true);
     })().catch(() => setReady(true));
   }, []);
-  return ready ? <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user"><BrowserRouter><Shell /></BrowserRouter></MotionConfig></LazyMotion> : null;
+  return ready ? <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion={reduceMotionPref ? 'always' : 'user'}><BrowserRouter><Shell /></BrowserRouter></MotionConfig></LazyMotion> : null;
 }

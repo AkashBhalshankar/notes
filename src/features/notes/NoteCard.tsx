@@ -11,6 +11,7 @@ import { getTemplate } from '../templates/store';
 import { formatINR } from '../../lib/format';
 import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, Square } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
+import { useDrag } from './dragDrop';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -33,6 +34,7 @@ export function NoteCard(p: Props) {
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
   const passed = useRef(false);
   const [held, setHeld] = useState(false);
+  const lifted = useDrag((s) => s.liftId === n.id);
   const holdTimer = useRef<number>();
   const [peek, setPeek] = useState<{ x: number; y: number } | null>(null);
   const peekTimer = useRef<number>();
@@ -49,7 +51,7 @@ export function NoteCard(p: Props) {
     const t = e.touches[0];
     start.current = { x: t.clientX, y: t.clientY, swiping: false };
     if (p.sortable) holdTimer.current = window.setTimeout(() => { setHeld(true); haptic(10); }, 280);
-    if (!p.sortable) longPress.current = window.setTimeout(() => p.onToggleSelect(n.id), 450);
+    if (!p.sortable) { const el = e.currentTarget as HTMLElement; longPress.current = window.setTimeout(() => { haptic(12); if (p.onMenu) p.onMenu(n, el); else p.onToggleSelect(n.id); }, 450); }
   };
   const onTouchMove = (e: React.TouchEvent) => {
     const s = start.current; if (!s || (!p.onSwipe && !p.onSwipePin) || p.selecting) return;
@@ -94,18 +96,19 @@ export function NoteCard(p: Props) {
       )}
       <m.article
         initial={reduce ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0, x: dx, scale: isDragging ? 1.04 : 1, rotate: isDragging ? 1.2 : 0 }}
+        animate={{ opacity: 1, y: 0, x: dx, scale: isDragging || lifted ? 1.04 : 1, rotate: isDragging ? 1.2 : 0 }}
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
         style={{ ...noteTint(n), '--i': Math.min(p.index, 8), opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
-          isDragging ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''}`}
+          isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''}`}
+        data-lifted={isDragging || lifted ? '' : undefined}
         onClick={() => (p.selecting ? p.onToggleSelect(n.id) : p.onOpen(n))}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
         onMouseLeave={() => { clearTimeout(peekTimer.current); setPeek(null); }}
-        onContextMenu={(e) => { if (!p.sortable) { e.preventDefault(); p.onToggleSelect(n.id); } }}
+        onContextMenu={(e) => { e.preventDefault(); if (p.selecting) return; if (p.onMenu) { haptic(12); p.onMenu(n, e.currentTarget); } else if (!p.sortable) p.onToggleSelect(n.id); }}
       >
         {p.selecting && (
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${

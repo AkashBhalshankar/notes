@@ -3,7 +3,7 @@ import type { DragMoveEvent } from '@dnd-kit/core';
 import { Archive, Pin } from 'lucide-react';
 
 export type DropTarget = { kind: 'bin' | 'archive' | 'pin' } | { kind: 'notebook'; id: string } | null;
-interface DragState { id?: string; over: DropTarget; set: (p: Partial<Pick<DragState, 'id' | 'over'>>) => void }
+interface DragState { id?: string; liftId?: string; over: DropTarget; set: (p: Partial<Pick<DragState, 'id' | 'over' | 'liftId'>>) => void }
 export const useDrag = create<DragState>((set) => ({ over: null, set: (p) => set(p) }));
 
 /** Where is the finger or mouse right now? dnd-kit gives the start event plus how far we moved. */

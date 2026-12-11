@@ -71,3 +71,7 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Drag zones: Pin, Delete and Archive slide up while a card is dragged; pinned notes sit in a sideways strip.
 - Trash: Empty trash makes cards crumple and fall in turn; the empty state has papers dropping into a bin with a popping lid.
 - Header shows an icon and the screen name; word and reminder counts tween; one-time swipe tip on touch; hold ring before drag.
+
+## iOS batch 2
+- Right-click or long-press context menu on cards with a lifted card and blurred menu; share and export action sheet in the editor.
+- Pull to refresh, Sunset theme, Dynamic Type (Auto text size), reduce motion and reduce transparency switches, install card, filled active tab icon.

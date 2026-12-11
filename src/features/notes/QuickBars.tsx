@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Clock, CornerDownLeft, Hash, Plus } from 'lucide-react';
+import { Clock, CornerDownLeft, Hash, Plus, Smartphone, X } from 'lucide-react';
+import { isIOS, isStandalone, promptInstall, usePWA } from '../pwa/pwa';
 import { createNote } from '../../db/queries';
 import { getSetting } from '../../lib/settings';
 import { db } from '../../db/db';
@@ -58,6 +59,24 @@ export function QuickAddBar() {
       <input aria-label="Quick note" placeholder="Jot something down" value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none" />
       {text.trim() && <button aria-label="Add note" onClick={() => void add()} className="tint press px-2.5 py-1 text-xs font-medium text-accent"><CornerDownLeft size={13} aria-hidden />Add</button>}
+    </div>
+  );
+}
+
+/** One-time card inviting the user to install the app. Hidden once installed or dismissed. */
+export function InstallCard() {
+  const { install } = usePWA();
+  const { installDismissed, tourSeen, setPref } = useUI();
+  if (installDismissed || !tourSeen || isStandalone() || (!install && !isIOS())) return null;
+  return (
+    <div className="soft-card rise mb-3 flex items-center gap-3 p-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><Smartphone size={20} aria-hidden /></span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-semibold">Install Notes</p>
+        <p className="text-xs text-muted">{install ? 'Opens like an app and works offline.' : 'Tap Share, then Add to Home Screen.'}</p>
+      </div>
+      {install && <button className="press rounded-full bg-accent px-3.5 py-1.5 text-sm font-semibold text-onaccent" onClick={() => void promptInstall()}>Install</button>}
+      <button aria-label="Dismiss" className="press p-1 text-muted" onClick={() => setPref('installDismissed', true)}><X size={16} aria-hidden /></button>
     </div>
   );
 }

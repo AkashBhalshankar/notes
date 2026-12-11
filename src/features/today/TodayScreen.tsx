@@ -45,7 +45,12 @@ export function TodayScreen() {
   const user = useTemplates((s) => s.user);
   const open = useUI((s) => s.openEditor);
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    const refresh = () => setNow(new Date());
+    window.addEventListener('app-refresh', refresh);
+    return () => { clearInterval(t); window.removeEventListener('app-refresh', refresh); };
+  }, []);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const data = useMemo(() => buildToday(notes ?? [], getTemplate, now, people ?? []), [notes, now, user, people]);

@@ -4,13 +4,13 @@ import { setHaptics } from '../lib/haptics';
 import { setSounds } from '../lib/sound';
 import type { SortKey } from '../features/notes/filter';
 
-export type ThemeMode = 'light' | 'dark' | 'auto';
+export type ThemeMode = 'light' | 'dark' | 'auto' | 'sunset';
 export type Look = 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
-export type TextSize = 'small' | 'medium' | 'large';
+export type TextSize = 'small' | 'medium' | 'large' | 'system';
 
 interface Prefs {
   theme: ThemeMode; layout: 'grid' | 'list'; sort: SortKey; textSize: TextSize;
-  look: Look; accent: string; sounds: boolean; contrast: boolean;
+  look: Look; accent: string; sounds: boolean; contrast: boolean; reduceMotion: boolean; reduceTransparency: boolean; installDismissed: boolean;
   haptics: boolean; headingPopup: boolean;
   backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
   voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean; gestureHint: boolean;
@@ -27,7 +27,7 @@ interface UI extends Prefs {
 }
 
 const defaults: Prefs = {
-  theme: 'auto', look: 'ios', accent: '', sounds: false, contrast: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
+  theme: 'auto', look: 'ios', accent: '', sounds: false, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
   voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false,
 };
@@ -61,13 +61,16 @@ export async function loadPrefs() {
 }
 
 /** Apply theme, text size and haptics to the document. */
-export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { look?: Look; accent?: string; sounds?: boolean; contrast?: boolean }) {
-  const dark = p.look === 'bold' || p.look === 'midnight' || p.theme === 'dark' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { look?: Look; accent?: string; sounds?: boolean; contrast?: boolean; reduceMotion?: boolean; reduceTransparency?: boolean }) {
+  const hour = new Date().getHours() + new Date().getMinutes() / 60;
+  const dark = p.look === 'bold' || p.look === 'midnight' || p.theme === 'dark' || (p.theme === 'sunset' && (hour >= 18.5 || hour < 6)) || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.size = p.textSize;
   root.dataset.look = p.look ?? 'ios';
   root.dataset.contrast = p.contrast ? 'high' : 'normal';
+  root.dataset.reduceMotion = String(!!p.reduceMotion);
+  root.dataset.reduceTransparency = String(!!p.reduceTransparency);
   if (p.accent && /^#[0-9a-f]{6}$/i.test(p.accent)) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.accent!.slice(i, i + 2), 16));
     root.style.setProperty('--accent', p.accent);

@@ -105,7 +105,7 @@ export function SettingsScreen() {
           </div>
         </div>
         <div className="row flex items-center justify-between gap-3 py-3"><span>Theme</span>
-          <Segmented label="Theme" value={ui.theme} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} onChange={(v) => reveal(() => ui.setPref('theme', v))} /></div>
+          <Segmented label="Theme" value={ui.theme} options={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['sunset', 'Sunset']]} onChange={(v) => reveal(() => ui.setPref('theme', v))} /></div>
         <div className="row flex items-center justify-between gap-3 py-3"><span>Layout</span>
           <Segmented label="Layout" value={ui.layout} options={[['grid', 'Grid'], ['list', 'List']]} onChange={(v) => ui.setPref('layout', v)} /></div>
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
@@ -120,10 +120,12 @@ export function SettingsScreen() {
             <button className="press ml-1 text-xs text-accent" onClick={() => ui.setPref('accent', '')}>Reset</button>
           </span>
         </Row>
+        <Row label="Reduce motion"><input type="checkbox" aria-label="Reduce motion" checked={ui.reduceMotion} onChange={(e) => ui.setPref('reduceMotion', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Reduce transparency"><input type="checkbox" aria-label="Reduce transparency" checked={ui.reduceTransparency} onChange={(e) => ui.setPref('reduceTransparency', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <div className="row flex items-center justify-between gap-3 py-3"><span>Text size</span>
-          <Segmented label="Text size" value={ui.textSize} options={[['small', 'S'], ['medium', 'M'], ['large', 'L']]} onChange={(v) => ui.setPref('textSize', v)} /></div>
+          <Segmented label="Text size" value={ui.textSize} options={[['small', 'S'], ['medium', 'M'], ['large', 'L'], ['system', 'Auto']]} onChange={(v) => ui.setPref('textSize', v)} /></div>
         <Row label="Welcome tour"><button className={select} onClick={() => ui.setPref('tourSeen', false)}>Show again</button></Row>
       </Section>
 

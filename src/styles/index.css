@@ -324,3 +324,14 @@ input.outline-none:focus-visible, select.outline-none:focus-visible, textarea.ou
 :root[data-look='ios'][data-theme='dark'] .soft-card .soft-card, :root[data-look='ios'][data-theme='dark'] .panel { background: #2c2c2e; }
 .alert-box { animation: alert-in 0.25s var(--out); }
 @keyframes alert-in { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
+
+/* Pull to refresh dot, action sheet, Dynamic Type, reduce options, rubber band */
+.pull-dot { position: fixed; left: 50%; top: env(safe-area-inset-top); z-index: 99; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9999px; color: var(--accent); background: var(--card); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), 0 0 0 0.5px var(--line); transition: opacity 0.15s; pointer-events: none; }
+.sheet-rise { animation: sheet-up 0.45s var(--out); }
+:root[data-look='ios'] body { overscroll-behavior-y: auto; }
+@supports (font: -apple-system-body) { :root[data-size='system'] { font: -apple-system-body; } }
+:root[data-reduce-motion='true'] *, :root[data-reduce-motion='true'] *::before, :root[data-reduce-motion='true'] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+:root[data-reduce-transparency='true'] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+:root[data-reduce-transparency='true'] .hdr-scrolled, :root[data-reduce-transparency='true'] .pill-nav, :root[data-reduce-transparency='true'] [role='menu'], :root[data-reduce-transparency='true'] .editor-head { background: var(--card) !important; }
+.card-lifted { z-index: 30; }
+:root[data-look='ios'] article[data-lifted] { box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.45); }

@@ -16,8 +16,8 @@ import { NoteGrid } from './NoteGrid';
 import { NoteCard } from './NoteCard';
 import { SavedSearches } from './SavedSearches';
 import { askConfirm } from '../../components/Alert';
-import { TrashBin } from './dragDrop';
-import { QuickAddBar, SearchPanel, rememberSearch } from './QuickBars';
+import { TrashBin, useDrag } from './dragDrop';
+import { InstallCard, QuickAddBar, SearchPanel, rememberSearch } from './QuickBars';
 
 const SORTS: [SortKey, string][] = [['manual', 'Manual'], ['edited', 'Last edited'], ['created', 'Created'], ['color', 'Color'], ['az', 'A to Z']];
 const EMPTY: Record<View, [string, string, string]> = {
@@ -31,6 +31,7 @@ export function NotesScreen({ view }: { view: View }) {
   const all = useLiveQuery(() => db.notes.toArray(), []);
   const notebooks = useLiveQuery(() => db.notebooks.orderBy('order').toArray(), []) ?? [];
   const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
+  useEffect(() => { useDrag.getState().set({ liftId: menu?.note.id }); }, [menu]);
   const [emptying, setEmptying] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [tray, setTray] = useState<'color' | 'notebook' | null>(null);
@@ -218,6 +219,7 @@ export function NotesScreen({ view }: { view: View }) {
       )}
 
       <div className="px-3 pt-2">
+        {view === 'notes' && !filtering && <InstallCard />}
         {view === 'notes' && !filtering && <QuickAddBar />}
         {view === 'notes' && !filtering && home.length > 0 && (
           <section aria-label="Home board" className="mb-4">

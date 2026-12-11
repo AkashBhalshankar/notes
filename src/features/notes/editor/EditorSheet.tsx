@@ -37,6 +37,7 @@ import { EventWidgets } from '../../events/EventWidgets';
 import { scheduleRevision, spacedTimes } from '../../reminders/reminders';
 import { FormatBar } from './FormatBar';
 import { applyToLine, createHeadingHint, createSlash, type SlashState } from './extensions';
+import { ActionSheet } from '../../../components/ActionSheet';
 import { burst } from '../../../lib/burst';
 import { blip } from '../../../lib/sound';
 import { clearDone, countChecked, countTasks, extractItems, sinkDone, startsWithChecklist } from './content';
@@ -152,6 +153,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const galRef = useRef<HTMLInputElement>(null);
   const [notebooks, setNotebooks] = useState<{ id: string; name: string }[]>([]);
   const [typing, setTyping] = useState(false);
+  const [shareSheet, setShareSheet] = useState(false);
   // Swipe in from the left edge to go back, with the sheet following the finger.
   const backX = useMotionValue(0);
   const backStart = useRef<{ x: number; y: number; on: boolean } | null>(null);
@@ -413,7 +415,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         <div className="relative">
           <IconButton label="More" onClick={() => setMenu((m) => !m)} active={menu}><MoreHorizontal size={20} aria-hidden /></IconButton>
           {menu && (
-            <div className="absolute right-0 top-11 z-10 max-h-[70dvh] w-52 overflow-y-auto rounded-xl border border-line bg-card text-sm shadow-md" onMouseLeave={() => setMenu(false)}>
+            <div role="menu" className="absolute right-0 top-11 z-10 max-h-[70dvh] w-52 overflow-y-auto rounded-xl border border-line bg-card text-sm shadow-md" onMouseLeave={() => setMenu(false)}>
               {[
                 [ui.pinned ? 'Unpin' : 'Pin to top', () => patch({ pinned: !ui.pinned })],
                 [ui.home ? 'Remove from Home' : 'Add to Home', () => patch({ home: !ui.home })],
@@ -435,21 +437,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
                 ['Copy as text', async () => showToast((await copyText(draft.current.text)) ? 'Copied' : 'Copy failed')],
                 ['Copy with formatting', async () => showToast((await copyText(draft.current.text, draft.current.html)) ? 'Copied' : 'Copy failed')],
                 ...(!ui.locked ? [['Version history', async () => { await flush(); setHistModal(true); }] as [string, () => void]] : []),
-                ['Share as image', async () => {
-                  if (ui.locked) return showToast('Unlock the note to share it');
-                  try { await shareNoteImage(draft.current); } catch { showToast('Could not make the image'); }
-                }],
-                ['Export as TXT', () => exportTxt(draft.current)],
-                ['Export as Markdown', () => exportMd(draft.current)],
-                ['Export as PDF', async () => {
-                  showToast('Preparing PDF…');
-                  try { await exportPdf(draft.current); } catch { showToast('PDF export failed'); }
-                }],
-                ['Share', async () => {
-                  const r = await shareNote(draft.current.title, `${draft.current.title}\n\n${draft.current.text}`.trim());
-                  if (r === 'copied') showToast('Copied to clipboard');
-                  if (r === 'failed') showToast('Sharing is not available');
-                }],
+                ['Share and export…', () => setShareSheet(true)],
               ].map(([label, fn]) => (
                 <button key={label as string} className="block w-full px-4 py-3 text-left hover:bg-accent/10"
                   onClick={() => { void (fn as () => void)(); setMenu(false); }}>{label as string}</button>
@@ -527,6 +515,22 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         </div>
       )}
 
+      {shareSheet && (
+        <ActionSheet title="Share and export" onClose={() => setShareSheet(false)} actions={[
+          { label: 'Send to an app', run: async () => {
+            const r = await shareNote(draft.current.title, `${draft.current.title}\n\n${draft.current.text}`.trim());
+            if (r === 'copied') showToast('Copied to clipboard');
+            if (r === 'failed') showToast('Sharing is not available');
+          } },
+          { label: 'Share as image', run: async () => {
+            if (ui.locked) return showToast('Unlock the note to share it');
+            try { await shareNoteImage(draft.current); } catch { showToast('Could not make the image'); }
+          } },
+          { label: 'Export as PDF', run: async () => { showToast('Preparing PDF…'); try { await exportPdf(draft.current); } catch { showToast('PDF export failed'); } } },
+          { label: 'Export as Markdown', run: () => exportMd(draft.current) },
+          { label: 'Export as text', run: () => exportTxt(draft.current) },
+        ]} />
+      )}
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
       <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       {atts.length > 0 && !tpl?.widgets?.includes('album') && (
