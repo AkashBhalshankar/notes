@@ -381,7 +381,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     <m.div
       role="dialog" aria-label="Edit note"
       initial={reduce ? false : { y: '100%' }} animate={{ y: 0 }} exit={reduce ? undefined : { y: '100%' }}
-      transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
       className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-[900px] flex-col overflow-hidden bg-bg shadow-md xl:left-auto xl:right-0 xl:mx-0 xl:w-[min(780px,54vw)] xl:max-w-none xl:border-l xl:border-line xl:shadow-2xl"
       style={noteTint(ui)}
     >

@@ -5,7 +5,7 @@ import { setSounds } from '../lib/sound';
 import type { SortKey } from '../features/notes/filter';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
-export type Look = 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
+export type Look = 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
 export type TextSize = 'small' | 'medium' | 'large';
 
 interface Prefs {
@@ -27,7 +27,7 @@ interface UI extends Prefs {
 }
 
 const defaults: Prefs = {
-  theme: 'auto', look: 'paper', accent: '', sounds: false, contrast: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
+  theme: 'auto', look: 'ios', accent: '', sounds: false, contrast: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
   voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false,
 };
@@ -66,7 +66,7 @@ export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { 
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.size = p.textSize;
-  root.dataset.look = p.look ?? 'paper';
+  root.dataset.look = p.look ?? 'ios';
   root.dataset.contrast = p.contrast ? 'high' : 'normal';
   if (p.accent && /^#[0-9a-f]{6}$/i.test(p.accent)) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.accent!.slice(i, i + 2), 16));

@@ -53,7 +53,7 @@ export function QuickAddBar() {
     showToast('Note added', () => { void db.notes.delete(n.id); });
   };
   return (
-    <div className="soft-card mb-3 flex items-center gap-2 px-3 py-1.5">
+    <div className="qa soft-card mb-3 flex items-center gap-2 px-3 py-1.5">
       <Plus size={18} className="shrink-0 text-accent" aria-hidden />
       <input aria-label="Quick note" placeholder="Jot something down" value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none" />

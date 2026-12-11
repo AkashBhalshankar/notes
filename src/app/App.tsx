@@ -175,8 +175,8 @@ function Shell() {
       </aside>
       <div className="min-w-0 flex-1">
       <div className={`sticky top-0 z-20 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 ${scrolled ? 'hdr-scrolled' : ''}`}>
-        <h1 className={`flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}><span key={pathname} className="pop grid h-8 w-8 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><title.Icon size={18} aria-hidden /></span>{title.label}</h1>
-        <div className="flex">
+        <h1 className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}><span key={pathname} className="title-icon pop grid h-8 w-8 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><title.Icon size={18} aria-hidden /></span>{title.label}</h1>
+        <div className="ml-auto flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
           <IconButton label={`Theme: ${theme}`} onClick={() => reveal(() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light'), window.innerWidth - 100, 28)}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>
           <Link to="/areas" aria-label="Areas" className="tap text-muted lg:hidden"><Compass {...ICON} /></Link>

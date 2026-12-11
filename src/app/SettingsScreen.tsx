@@ -16,7 +16,7 @@ import { loadPrefs, useUI, type Look, type TextSize, type ThemeMode } from './st
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="flex items-center justify-between gap-3 py-3">
+    <label className="row flex items-center justify-between gap-3 py-3">
       <span>{label}{hint && <span className="block text-xs text-muted">{hint}</span>}</span>{children}
     </label>
   );
@@ -98,14 +98,14 @@ export function SettingsScreen() {
           <div className="rounded-2xl border border-line p-3" style={{ background: 'var(--c2)' }}>
             <p className="font-semibold" style={{ fontFamily: 'Georgia, serif' }}>Weekend plan</p>
             <p className="mt-1 text-sm">Pick up books, call mom, book the 6 pm movie.</p>
-            <div className="mt-2 flex items-center gap-2"><span className="badge text-accent">Personal</span><span className="badge text-accent">#todo</span>
-              <span className="tint ml-auto px-3 py-1 text-xs font-medium text-accent">Accent</span></div>
+            <div className="mt-2 flex items-center gap-2"><span className="badge">Personal</span><span className="badge">#todo</span>
+              <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-medium text-onaccent">Accent</span></div>
           </div>
         </div>
         <Row label="Theme"><select value={ui.theme} onChange={(e) => { const v = e.target.value as ThemeMode; reveal(() => ui.setPref('theme', v)); }} className={select}>
           <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></Row>
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
-          <option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
+          <option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
         <Row label="Accent colour">
           <span className="flex items-center gap-1.5">
@@ -116,17 +116,17 @@ export function SettingsScreen() {
             <button className="press ml-1 text-xs text-accent" onClick={() => ui.setPref('accent', '')}>Reset</button>
           </span>
         </Row>
-        <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
-        <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Text size"><select value={ui.textSize} onChange={(e) => ui.setPref('textSize', e.target.value as TextSize)} className={select}>
           <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></Row>
         <Row label="Welcome tour"><button className={select} onClick={() => ui.setPref('tourSeen', false)}>Show again</button></Row>
       </Section>
 
       <Section title="Editor">
-        <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
-        <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
-        <Row label="Vibration feedback" hint="Android Chrome only"><input type="checkbox" checked={ui.haptics} onChange={(e) => ui.setPref('haptics', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Vibration feedback" hint="Android Chrome only"><input type="checkbox" checked={ui.haptics} onChange={(e) => ui.setPref('haptics', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
       </Section>
 
       <Section title="Backup">
@@ -136,7 +136,7 @@ export function SettingsScreen() {
           <button disabled={busy} onClick={() => file.current?.click()} className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-50">Restore from file</button>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void doRestore(e.target.files[0])} />
         </div>
-        <Row label="Weekly backup reminder"><input type="checkbox" checked={ui.backupReminder} onChange={(e) => ui.setPref('backupReminder', e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Weekly backup reminder"><input type="checkbox" checked={ui.backupReminder} onChange={(e) => ui.setPref('backupReminder', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <p className="pb-3 text-xs text-muted">Restore merges with your current notes. Nothing is duplicated, and newer edits win.</p>
       </Section>
 

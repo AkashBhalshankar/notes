@@ -155,3 +155,6 @@
 
 ## Look A, Calm paper (replaces look B)
 User picked it after trying B. Cream background, ink-brown text, terracotta accent `#a8431f` (white-ish text on it); dark theme is warm brown with `#e8895f` accent. Same tokens, no layout change. Share-image colours follow.
+
+## iOS look (default)
+New default look `ios`: system grouped greys, iOS blue (`#0062d6` light for 4.5:1, `#0a84ff` dark), SF font stack, large collapsing title, translucent full-width tab bar, grey search field, grouped rows with hairlines, switch toggles, sheet-up modals with a grabber, spring-style easing `cubic-bezier(.32,.72,0,1)` and a push-style page transition. Editor opens with a spring. Other looks stay selectable in Settings. Note badges and reminder text use ink, not accent, so they stay readable on every note colour.

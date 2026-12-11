@@ -9,7 +9,7 @@ const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Lock, title: 'Your notes stay with you', body: 'Notes live only on this device and work offline. Use Settings > Backup now and then so you never lose them.' },
 ];
 
-const LOOKS: [Look, string, string][] = [['paper', 'Paper', '#a8431f'], ['modern', 'Modern', '#2563eb'], ['bold', 'Bold', '#b6f24a'], ['lavender', 'Lavender', '#6d4fd6'], ['peach', 'Peach', '#c2381b'], ['midnight', 'Midnight', '#4cc9f0']];
+const LOOKS: [Look, string, string][] = [['ios', 'iOS', '#0062d6'], ['paper', 'Paper', '#a8431f'], ['modern', 'Modern', '#2563eb'], ['bold', 'Bold', '#b6f24a'], ['lavender', 'Lavender', '#6d4fd6'], ['peach', 'Peach', '#c2381b'], ['midnight', 'Midnight', '#4cc9f0']];
 
 /** First-run intro: 3 screens, skippable. Shown once, can be replayed from Settings. */
 export function Tour({ onClose }: { onClose: () => void }) {

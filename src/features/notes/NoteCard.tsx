@@ -112,7 +112,7 @@ export function NoteCard(p: Props) {
             p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
         )}
         {n.pinned && !p.selecting && <Pin aria-label="Pinned" size={14} className="absolute right-2.5 top-2.5 rotate-45 text-accent" />}
-        {tpl && !p.compact && <span className="badge mb-1.5" style={{ color: 'var(--accent)' }}>{tpl.name}</span>}
+        {tpl && !p.compact && <span className="badge mb-1.5">{tpl.name}</span>}
         {thumb && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
         {n.locked ? (
@@ -139,7 +139,7 @@ export function NoteCard(p: Props) {
         {emptyCard && <p className="text-sm italic text-muted">Empty note</p>}
         {lines.length > 0 && !p.compact && <ul className="mt-1 space-y-0.5 text-xs text-ink/70">{lines.map((l) => <li key={l} className="truncate">{l}</li>)}</ul>}
         {n.remindAt && !n.remindFired && !p.compact && (
-          <p className="mt-2 flex items-center gap-1 text-xs text-accent"><Bell size={12} aria-hidden />{format(n.remindAt, 'd MMM, h:mm a')}</p>
+          <p className="mt-2 flex items-center gap-1 text-xs font-medium"><Bell size={12} aria-hidden />{format(n.remindAt, 'd MMM, h:mm a')}</p>
         )}
         {n.tags.length > 0 && !p.compact && (
           <div className="mt-2 flex flex-wrap gap-1">
