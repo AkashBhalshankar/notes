@@ -1,3 +1,4 @@
+import { CountdownStickies } from '../calendar/CountdownStickies';
 import { useEffect, useMemo, useState } from 'react';
 import { Archive, ArchiveRestore, Folder, Hash, Palette, Pin, RotateCcw, Trash2, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -224,6 +225,7 @@ export function NotesScreen({ view }: { view: View }) {
       )}
 
       <div className="px-3 pt-2">
+        {view === 'notes' && !filtering && <CountdownStickies />}
         {view === 'notes' && !filtering && <InstallCard />}
         {view === 'notes' && !filtering && <QuickAddBar />}
         {view === 'notes' && !filtering && home.length > 0 && (

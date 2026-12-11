@@ -135,6 +135,8 @@ export function SettingsScreen() {
       <Section title="Editor">
         <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Tag new notes with my location" hint="Asks your phone for permission. Stays on this device, shown in exports only if you agree"><input type="checkbox" aria-label="Tag new notes with my location" checked={ui.geoNew} onChange={(e) => ui.setPref('geoNew', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Show holidays on the calendar" hint="Fixed-date Indian days such as Republic Day. Festivals that follow the moon are not included"><input type="checkbox" aria-label="Show holidays on the calendar" checked={ui.festivals} onChange={(e) => ui.setPref('festivals', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Vibration feedback" hint="Android Chrome only"><input type="checkbox" checked={ui.haptics} onChange={(e) => ui.setPref('haptics', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
       </Section>
 

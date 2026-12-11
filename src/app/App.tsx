@@ -15,7 +15,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Tour, useTour } from './Tour';
 import { initPWA } from '../features/pwa/pwa';
 import { createNote } from '../db/queries';
-import { SNOOZES, fireDue, fireDuePeople, snoozeReminder } from '../features/reminders/reminders';
+import { SNOOZES, fireDue, fireDueDates, fireDuePeople, snoozeReminder } from '../features/reminders/reminders';
 import { loadIndicFonts } from '../lib/fonts';
 import { useTimer, loadTimerPrefs } from '../features/study/timer';
 import { AreasScreen } from './AreasScreen';
@@ -168,12 +168,17 @@ function Shell() {
       haptic(100);
       showToast(`Follow up with ${p.name}`, () => p.eventNoteId && openEditor(p.eventNoteId), { label: 'Open', sticky: true });
     });
-    run(); runPeople();
-    const t = setInterval(() => { run(); runPeople(); }, 15_000);
-    const v = () => document.visibilityState === 'visible' && (run(), runPeople());
+    const runDates = () => void fireDueDates((d, lead) => {
+      haptic(100);
+      const when = lead === 0 ? 'today' : lead === 1 ? 'tomorrow' : `in ${lead} days`;
+      showToast(d.type === 'birthday' ? `🎂 ${d.title}'s birthday is ${when}` : `📅 ${d.title} is ${when}`, () => navigate('/calendar'), { label: 'Open', sticky: true });
+    });
+    run(); runPeople(); runDates();
+    const t = setInterval(() => { run(); runPeople(); runDates(); }, 15_000);
+    const v = () => document.visibilityState === 'visible' && (run(), runPeople(), runDates());
     document.addEventListener('visibilitychange', v);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', v); };
-  }, [showToast, openEditor]);
+  }, [showToast, openEditor, navigate]);
 
   // Keyboard shortcuts: N new note, / search. Esc is handled by the editor and dialogs.
   useEffect(() => {

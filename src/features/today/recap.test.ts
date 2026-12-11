@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import type { Note } from '../../db/types';
 import { dailyPrompt, PROMPTS, weeklyRecap } from './recap';
 

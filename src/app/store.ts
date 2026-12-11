@@ -13,7 +13,7 @@ interface Prefs {
   theme: ThemeMode; layout: 'grid' | 'list' | 'board'; sort: SortKey; textSize: TextSize;
   look: Look; desk: Desk; accent: string; sounds: boolean; contrast: boolean; reduceMotion: boolean; reduceTransparency: boolean; installDismissed: boolean;
   haptics: boolean; headingPopup: boolean;
-  backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
+  geoNew: boolean; festivals: boolean; backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
   voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean; gestureHint: boolean; lookV: number;
 }
 interface UI extends Prefs {
@@ -29,7 +29,7 @@ interface UI extends Prefs {
 
 const defaults: Prefs = {
   theme: 'auto', look: 'sticky', desk: 'dots', accent: '', sounds: false, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
-  backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
+  geoNew: false, festivals: false, backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
   voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false, lookV: 0,
 };
 const PREF_KEYS = Object.keys(defaults) as (keyof Prefs)[];

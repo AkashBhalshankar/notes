@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { streakDays } from './streak';
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).getTime();

@@ -12,6 +12,11 @@ import { QuickAdd } from './QuickAdd';
 import { HabitsToday } from '../health/HabitsToday';
 import { buildToday, countdown, type FeedItem } from './feed';
 import { StickyWidgets } from './StickyWidgets';
+import { CountdownStickies } from '../calendar/CountdownStickies';
+import { DateSheet } from '../calendar/DateSheet';
+import { countdownText, datesByDay, dayKey, turning, upcoming } from '../calendar/dates';
+import { addDays } from 'date-fns';
+import type { DateItem } from '../../db/types';
 
 const name = (n: Note) => n.title || n.text.slice(0, 50) || 'Untitled';
 
@@ -43,6 +48,8 @@ function CardOfDay({ note }: { note: Note }) {
 export function TodayScreen() {
   const notes = useLiveQuery(() => db.notes.toArray(), []);
   const people = useLiveQuery(() => db.people.toArray(), []);
+  const dates = useLiveQuery(() => db.dates.toArray(), []);
+  const [dateSheet, setDateSheet] = useState<DateItem>();
   const user = useTemplates((s) => s.user);
   const open = useUI((s) => s.openEditor);
   const look = useUI((s) => s.look);
@@ -64,10 +71,20 @@ export function TodayScreen() {
       </Row>
     ));
 
+  const soon = useMemo(() => upcoming(dates ?? [], now, 14).filter(({ item, days }) => item.type === 'plan' || days <= 7), [dates, now]);
+  const week = useMemo(() => {
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()), to = addDays(from, 6);
+    const dated = datesByDay(dates ?? [], from, to);
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = addDays(from, i), k = dayKey(day);
+      const rem = (notes ?? []).filter((n) => n.remindAt !== undefined && !n.deletedAt && !n.remindFired && dayKey(new Date(n.remindAt)) === k).length;
+      return { day, k, n: (dated[k]?.length ?? 0) + rem, bday: (dated[k] ?? []).some((x) => x.type === 'birthday') };
+    });
+  }, [dates, notes, now]);
   const planned = data.reminders.length;
   const doneCount = data.reminders.filter((r) => r.state === 'done').length;
   const empty = notes && !data.reminders.length && !data.bills.length && !data.birthdays.length && !data.exams.length
-    && !data.followups.length && !data.peopleFollowups.length && !data.revise.length && !data.due.length && !data.onThisDay.length && !data.card;
+    && !data.followups.length && !data.peopleFollowups.length && !data.revise.length && !data.due.length && !data.onThisDay.length && !data.card && !soon.length;
 
   return (
     <div className="px-3 pb-32 pt-3">
@@ -85,6 +102,16 @@ export function TodayScreen() {
         </svg>
       </div>
       {look === 'sticky' && <StickyWidgets left={planned - doneCount} notes={notes ?? []} now={now} />}
+      <Link to="/calendar" aria-label="Next 7 days" className="mb-4 flex justify-between gap-1 rounded-2xl border border-line bg-card px-2 py-2">
+        {week.map(({ day, k, n, bday }, i) => (
+          <span key={k} className={`flex flex-1 flex-col items-center rounded-xl py-1 text-xs ${i === 0 ? 'bg-accent/15 font-semibold' : ''}`}>
+            <span className="text-muted">{format(day, 'EEE')}</span>
+            <span className="text-base">{format(day, 'd')}</span>
+            <span className="mt-0.5 flex h-2 items-center gap-0.5" aria-label={`${n} items`}>{bday && <i className="h-1.5 w-1.5 rounded-full bg-pink-500" />}{n - (bday ? 1 : 0) > 0 && <i className="h-1.5 w-1.5 rounded-full bg-accent" />}</span>
+          </span>
+        ))}
+      </Link>
+      <CountdownStickies />
       <div className="mb-6"><QuickAdd /></div>
 
       {data.reminders.length > 0 && (
@@ -102,6 +129,16 @@ export function TodayScreen() {
                 </>
               )}
             </li>
+          ))}
+        </Section>
+      )}
+      {soon.length > 0 && (
+        <Section title="Birthdays and plans">
+          {soon.map(({ item, days }) => (
+            <Row key={item.id} onClick={() => setDateSheet(item)}>
+              <span className="flex-1 truncate">{item.type === 'birthday' ? `${item.title}'s birthday` : item.title}{item.time && <span className="ml-2 text-xs text-muted">{item.time}</span>}{turning(item, now) ? <span className="ml-2 text-xs text-muted">turns {turning(item, now)}</span> : null}</span>
+              <span className="text-xs text-muted">{countdownText(days)}</span>
+            </Row>
           ))}
         </Section>
       )}
@@ -133,6 +170,7 @@ export function TodayScreen() {
           ))}
         </Section>
       )}
+      {dateSheet && <DateSheet item={dateSheet} onClose={() => setDateSheet(undefined)} />}
       {empty && <EmptyState emoji="☀️" title="Clear day, enjoy it" hint="Reminders, bills, birthdays and exam dates will show up here." />}
     </div>
   );

@@ -99,3 +99,26 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Template gallery as coloured sticky pads; sticky-note empty states; taped "private" label on locked notes and the PIN prompt.
 - Today: daily prompt and a Sunday recap sticky. Store images in `store/` (phone screenshots and a 1024x500 feature graphic).
 - The Done button is hidden in the Sticky look (the back arrow does the same), which frees room for the title.
+
+## Fixed PDF format
+- Every note PDF now has the same layout: logo header with a type badge (template name or note kind), large title, created/edited/notebook/tags line, a details table from the template fields, the note on its own paper in the chosen colour and font, then checklist and row tables, people met (event notes) and up to nine photos.
+- PDF document properties carry the title and A1Notes as author. Other PDFs (itineraries, revision cards) use the same header with their own badge.
+- Text and Markdown exports start with a short A1Notes header: type, dates, notebook and tags.
+
+## Place and location
+- Notes can carry a typed place and, if you allow it, coordinates ("Location" chip in the editor, or the Settings switch "Tag new notes with my location"). Nothing is looked up online.
+- PDF export is back to the themed page: logo header, the note's own colour, font and paper, and the page-numbered footer. The place is stored on the note but is not printed in the PDF.
+
+## Birthdays, plans and countdown stickies
+- Calendar has an Add button for birthdays and plans, filter chips (All, Birthdays, Plans, Notes) and a People tab that lists every birthday by next date.
+- A birthday is also a person profile: relation, gift ideas with tick boxes, notes, age being turned (when the year is known).
+- Reminders at 9 am: on the day, a day before, both, or a week before. Each one fires once per year.
+- Pin a date as a countdown sticky. It shows on the Notes wall and on Today.
+- Today lists birthdays within 7 days and plans within 14 days. Backups include the new dates.
+
+## Date add-ons
+- Plans repeat weekly, monthly or yearly. They can have a checklist (packing, to-dos), a linked note, a place and a share button.
+- Birthdays: a wish helper (sweet, funny, formal) with copy, share and a picture card. Gifts you tick are saved with the year, so you don't repeat one.
+- "Add to phone calendar" saves an .ics file for one item, and the Calendar has "Export all to phone calendar". Birthdays repeat yearly in it, with the 9 am alerts.
+- Today has a 7-day strip. Calendar shows a month summary and underlines busy days (4 or more items).
+- Settings: optional fixed-date Indian holidays on the calendar, off by default. Moon-based festivals are not included.

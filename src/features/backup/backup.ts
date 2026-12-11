@@ -1,5 +1,5 @@
 import { db } from '../../db/db';
-import type { Attachment, Note, Notebook, Person, Setting, StudySession, Template } from '../../db/types';
+import type { Attachment, DateItem, Note, Notebook, Person, Setting, StudySession, Template } from '../../db/types';
 
 export const BACKUP_VERSION = 1;
 /** Settings that describe this device's backup state, not user content. */
@@ -9,7 +9,7 @@ interface PackedAttachment extends Omit<Attachment, 'blob'> { mime: string; data
 export interface BackupFile {
   app: 'notes'; version: number; exportedAt: number;
   notes: Note[]; notebooks: Notebook[]; settings: Setting[]; attachments: PackedAttachment[];
-  templates: Template[]; people: Person[]; studySessions: StudySession[];
+  templates: Template[]; people: Person[]; studySessions: StudySession[]; dates: DateItem[];
 }
 export interface RestoreResult { added: number; updated: number; skipped: number; attachments: number }
 
@@ -30,16 +30,16 @@ export function base64ToBlob(data: string, mime: string): Blob {
 }
 
 export async function buildBackup(): Promise<BackupFile> {
-  const [notes, notebooks, settings, atts, templates, people, studySessions] = await Promise.all([
+  const [notes, notebooks, settings, atts, templates, people, studySessions, dates] = await Promise.all([
     db.notes.toArray(), db.notebooks.toArray(), db.settings.toArray(), db.attachments.toArray(), db.templates.toArray(),
-    db.people.toArray(), db.studySessions.toArray(),
+    db.people.toArray(), db.studySessions.toArray(), db.dates.toArray(),
   ]);
   const attachments = await Promise.all(
     atts.map(async ({ blob, ...rest }) => ({ ...rest, mime: blob.type || 'application/octet-stream', data: await blobToBase64(blob) })),
   );
   return {
     app: 'notes', version: BACKUP_VERSION, exportedAt: Date.now(), notes, notebooks,
-    settings: settings.filter((s) => !SKIP_SETTINGS.has(s.key)), attachments, templates, people, studySessions,
+    settings: settings.filter((s) => !SKIP_SETTINGS.has(s.key)), attachments, templates, people, studySessions, dates,
   };
 }
 
@@ -49,13 +49,13 @@ export function parseBackup(text: string): BackupFile {
   const b = data as Partial<BackupFile>;
   if (b.app !== 'notes' || !Array.isArray(b.notes)) throw new Error('This file is not a Notes backup.');
   if (typeof b.version !== 'number' || b.version > BACKUP_VERSION) throw new Error('This backup is from a newer version of the app.');
-  return { notebooks: [], settings: [], attachments: [], templates: [], people: [], studySessions: [], exportedAt: 0, ...b } as BackupFile;
+  return { notebooks: [], settings: [], attachments: [], templates: [], people: [], studySessions: [], dates: [], exportedAt: 0, ...b } as BackupFile;
 }
 
 /** Merge by id: a note is replaced only when the backup copy is newer; nothing is duplicated. */
 export async function restoreBackup(b: BackupFile): Promise<RestoreResult> {
   const res: RestoreResult = { added: 0, updated: 0, skipped: 0, attachments: 0 };
-  await db.transaction('rw', [db.notes, db.notebooks, db.settings, db.attachments, db.templates, db.people, db.studySessions], async () => {
+  await db.transaction('rw', [db.notes, db.notebooks, db.settings, db.attachments, db.templates, db.people, db.studySessions, db.dates], async () => {
     for (const n of b.notes) {
       const cur = await db.notes.get(n.id);
       if (!cur) { await db.notes.put(n); res.added++; }
@@ -64,6 +64,7 @@ export async function restoreBackup(b: BackupFile): Promise<RestoreResult> {
     }
     for (const t of b.templates) if (!(await db.templates.get(t.id))) await db.templates.put(t);
     for (const p of b.people) if (!(await db.people.get(p.id))) await db.people.put(p);
+    for (const d of b.dates) if (!(await db.dates.get(d.id))) await db.dates.put(d);
     for (const s of b.studySessions) if (!(await db.studySessions.get(s.id))) await db.studySessions.put(s);
     for (const nb of b.notebooks) if (!(await db.notebooks.get(nb.id))) await db.notebooks.put(nb);
     for (const s of b.settings) if (!SKIP_SETTINGS.has(s.key)) await db.settings.put(s);

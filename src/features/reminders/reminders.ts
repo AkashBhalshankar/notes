@@ -1,6 +1,7 @@
 import { addDays, addMonths, addWeeks, addYears, setHours, startOfDay } from 'date-fns';
 import { db } from '../../db/db';
-import type { Note, Person } from '../../db/types';
+import type { DateItem, Note, Person } from '../../db/types';
+import { dueReminders } from '../calendar/dates';
 
 type Repeat = NonNullable<Note['repeat']>;
 
@@ -72,6 +73,18 @@ export async function fireDuePeople(onFire: (p: Person) => void, now = Date.now(
     await db.people.update(p.id, { notified: true });
     void notify('Follow up', `Follow up with ${p.name}`);
     onFire(p);
+  }
+  return due.length;
+}
+
+/** Birthday and plan reminders. Each lead time is announced once per occurrence. */
+export async function fireDueDates(onFire: (d: DateItem, lead: number) => void, now = new Date()): Promise<number> {
+  const due = dueReminders(await db.dates.toArray(), now);
+  for (const { item, lead, key } of due) {
+    await db.dates.update(item.id, { notified: [...(item.notified ?? []).slice(-20), key] });
+    const when = lead === 0 ? 'today' : lead === 1 ? 'tomorrow' : `in ${lead} days`;
+    void notify(item.type === 'birthday' ? 'Birthday' : 'Plan', item.type === 'birthday' ? `${item.title}'s birthday is ${when}` : `${item.title} is ${when}`);
+    onFire(item, lead);
   }
   return due.length;
 }

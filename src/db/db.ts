@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Attachment, Note, NoteVersion, Notebook, Person, Setting, StudySession, Template } from './types';
+import type { Attachment, Note, NoteVersion, Notebook, DateItem, Person, Setting, StudySession, Template } from './types';
 
 export class NotesDB extends Dexie {
   notes!: Table<Note, string>;
@@ -10,6 +10,7 @@ export class NotesDB extends Dexie {
   people!: Table<Person, string>;
   studySessions!: Table<StudySession, string>;
   versions!: Table<NoteVersion, string>;
+  dates!: Table<DateItem, string>;
 
   constructor(name = 'notes-app') {
     super(name);
@@ -29,6 +30,8 @@ export class NotesDB extends Dexie {
     this.version(4).stores({ people: 'id, eventNoteId, followUpAt', studySessions: 'id, day, subject' });
     // v5: edit history for notes (last few states per note).
     this.version(5).stores({ versions: 'id, noteId, at' });
+    // v6: birthdays and plans.
+    this.version(6).stores({ dates: 'id, type, date' });
   }
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowLeft, Bell, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, X, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
+import { Archive, ArrowLeft, Bell, MapPin, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, X, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -21,6 +21,7 @@ import { haptic } from '../../../lib/haptics';
 import { copyText, shareNote } from '../../../lib/share';
 import { htmlToText, sanitizeHtml, wordCount } from '../../../lib/text';
 import { exportMd, exportPdf, exportTxt } from '../export';
+import { locate } from '../geo';
 import { shareNoteImage } from '../shareCard';
 import { recordVersion } from '../../history/versions';
 import { HistoryModal } from '../../history/HistoryModal';
@@ -129,7 +130,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   // Draft lives in a ref so autosave never reads stale state.
   const draft = useRef<Note>(initial);
   const [ui, setUi] = useState({
-    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape,
+    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape, place: initial.place, geo: initial.geo,
     tags: initial.tags, notebookId: initial.notebookId, pinned: initial.pinned, home: initial.home,
     attachmentIds: initial.attachmentIds, remindAt: initial.remindAt, repeat: initial.repeat, locked: initial.locked,
   });
@@ -217,7 +218,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       if (!lk) await recordVersion(await db.notes.get(d.id)); // keep the state we are about to overwrite
       await updateNote(d.id, {
         title: d.title, html, text, items, fields, kind: d.kind, color: d.color, customColor: d.customColor, font: d.font,
-        stickers: d.stickers, tape: d.tape, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
+        stickers: d.stickers, tape: d.tape, place: d.place, geo: d.geo, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
         locked: !!lk, attachmentIds: d.attachmentIds,
         // Only write reminder fields the user changed; the scheduler may have updated them meanwhile.
         ...(remDirty.current ? { remindAt: d.remindAt, repeat: d.repeat, remindFired: d.remindFired, spaced: d.spaced } : {}),
@@ -243,6 +244,14 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     setUi((u) => ({ ...u, ...p }));
     schedule();
   }, [schedule]);
+
+  // Opt-in: tag a brand-new note with where it was written.
+  const geoNew = useUI((s) => s.geoNew);
+  useEffect(() => {
+    if (!geoNew || initial.geo || Date.now() - initial.createdAt > 15_000) return;
+    void locate().then((g) => { if (g && !draft.current.geo) patch({ geo: g }); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2] } }),
@@ -478,6 +487,12 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           </button>
         )}
         {ui.locked && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">🔒 Locked</span>}
+        <input aria-label="Place" placeholder="+ place" value={ui.place ?? ''} onChange={(e) => patch({ place: e.target.value || undefined })}
+          className="w-24 bg-transparent text-xs outline-none placeholder:text-muted" />
+        <button type="button" className={`press tint inline-flex items-center gap-1 px-2 py-0.5 text-xs ${ui.geo ? 'font-medium text-accent' : 'text-muted'}`} aria-label={ui.geo ? 'Remove saved location' : 'Save my location on this note'}
+          onClick={() => { if (ui.geo) { patch({ geo: undefined }); return; } void locate().then((g) => g ? patch({ geo: g }) : showToast('Could not get your location')); }}>
+          <MapPin size={12} aria-hidden />{ui.geo ? `${ui.geo.lat.toFixed(3)}, ${ui.geo.lon.toFixed(3)}` : 'Location'}
+        </button>
         <input aria-label="Add tag" placeholder="+ tag" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagInput); } }}
           onBlur={() => tagInput && addTag(tagInput)}

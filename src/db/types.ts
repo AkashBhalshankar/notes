@@ -22,6 +22,8 @@ export interface Note {
   customColor?: string; // any #rrggbb the user picked; wins over `color`
   stickers?: string[]; // up to 3 emoji stickers shown on the card
   tape?: number; // washi tape colour index; 0 or missing is clear tape
+  place?: string; // typed place, shown in exports
+  geo?: { lat: number; lon: number }; // coordinates, only when the user allowed it
   font: FontKey;
   paper: PaperStyle;
   tags: string[];
@@ -79,3 +81,26 @@ export interface Person {
   eventNoteId?: string; followUpAt?: number; followedUp?: boolean; notified?: boolean; createdAt: number;
 }
 export interface StudySession { id: string; subject: string; minutes: number; at: number; day: string }
+
+/** A birthday (repeats every year, doubles as a person profile) or a one-off plan. */
+export interface DateItem {
+  id: string;
+  type: 'birthday' | 'plan';
+  title: string; // person's name, or the plan
+  date: string; // yyyy-MM-dd. A birthday with no year keeps 2000 here and noYear true.
+  noYear?: boolean;
+  time?: string; // HH:mm, plans only
+  relation?: string; // friend, family, work... birthdays only
+  place?: string;
+  notes?: string;
+  gifts?: { id: string; text: string; done: boolean; year?: number }[]; // year = when it was given
+  /** Days before to remind (0 = on the day), at 9 am. */
+  remind?: number[];
+  /** Occurrence (yyyy-MM-dd) and lead days already announced, so each is shown once. */
+  notified?: string[];
+  pinned?: boolean; // countdown sticky on the wall
+  repeat?: 'none' | 'weekly' | 'monthly' | 'yearly'; // plans only; birthdays always repeat yearly
+  checklist?: { id: string; text: string; done: boolean }[]; // plans: packing list, to-dos
+  noteId?: string; // linked note
+  createdAt: number;
+}
