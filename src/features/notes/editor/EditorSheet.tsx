@@ -13,7 +13,7 @@ import { liveQuery } from 'dexie';
 import { db } from '../../../db/db';
 import { deleteForever, moveToTrash, setArchived, updateNote } from '../../../db/queries';
 import type { FontKey, Note, PaperStyle } from '../../../db/types';
-import { COLORS, DropPill, NotebookIcon, IconButton, noteTint, useOpen } from '../../../components/ui';
+import { AnimatedNumber, COLORS, DropPill, NotebookIcon, IconButton, noteTint, useOpen } from '../../../components/ui';
 import { useUI } from '../../../app/store';
 import { haptic } from '../../../lib/haptics';
 import { copyText, shareNote } from '../../../lib/share';
@@ -585,7 +585,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
 
       <footer className="border-t border-line bg-card/80 pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center justify-between px-4 pt-1.5 text-xs text-muted">
-          <span>{words} {words === 1 ? 'word' : 'words'}</span>
+          <span><AnimatedNumber value={words} /> {words === 1 ? 'word' : 'words'}</span>
           <button type="button" aria-expanded={fmtOpen} onMouseDown={(ev) => ev.preventDefault()} onClick={toggleFmt} className="press inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-accent"><Type size={13} aria-hidden />{fmtOpen ? 'Hide formatting' : 'Formatting'}</button>
           {inChecklist && <button className="underline" onMouseDown={(e) => e.preventDefault()} onClick={() => editor && clearDone(editor)}>Clear done</button>}
         </div>

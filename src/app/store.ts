@@ -13,7 +13,7 @@ interface Prefs {
   look: Look; accent: string; sounds: boolean; contrast: boolean;
   haptics: boolean; headingPopup: boolean;
   backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
-  voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean;
+  voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean; gestureHint: boolean;
 }
 interface UI extends Prefs {
   query: string; tag?: string; notebookId?: string;
@@ -29,7 +29,7 @@ interface UI extends Prefs {
 const defaults: Prefs = {
   theme: 'auto', look: 'paper', accent: '', sounds: false, contrast: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
-  voiceIntroSeen: false, indic: false, tourSeen: false,
+  voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false,
 };
 const PREF_KEYS = Object.keys(defaults) as (keyof Prefs)[];
 

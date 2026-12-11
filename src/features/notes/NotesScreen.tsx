@@ -30,6 +30,7 @@ export function NotesScreen({ view }: { view: View }) {
   const all = useLiveQuery(() => db.notes.toArray(), []);
   const notebooks = useLiveQuery(() => db.notebooks.orderBy('order').toArray(), []) ?? [];
   const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
+  const [emptying, setEmptying] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [tray, setTray] = useState<'color' | 'notebook' | null>(null);
 
@@ -50,6 +51,14 @@ export function NotesScreen({ view }: { view: View }) {
   const filtering = !!(ui.query || ui.tag || ui.notebookId);
   const grouped = view === 'notes' && (ui.sort === 'edited' || ui.sort === 'created');
   const groups = useMemo(() => (grouped ? groupByAge(others, ui.sort === 'created' ? 'createdAt' : 'updatedAt') : []), [others, grouped, ui.sort]);
+
+  // One-time tip for touch users once they have a note to try it on.
+  useEffect(() => {
+    if (view !== 'notes' || ui.gestureHint || !ui.tourSeen || !notes.length || !matchMedia('(pointer: coarse)').matches) return;
+    const t = setTimeout(() => { ui.showToast('Tip: swipe a note left to archive, right to pin'); ui.setPref('gestureHint', true); }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, notes.length, ui.gestureHint, ui.tourSeen]);
 
   // Clear selection and menus when switching screens.
   const clearSelection = useUI((s) => s.clearSelection);
@@ -105,6 +114,8 @@ export function NotesScreen({ view }: { view: View }) {
   const gridProps = {
     query: ui.query, selected, list: ui.layout === 'list', onOpen: open, onToggleSelect: ui.toggleSelect,
     onSwipe: view === 'trash' ? undefined : (n: Note) => archive([n]),
+    onArchiveDrop: view === 'trash' ? undefined : (n: Note) => archive([n]),
+    onPinDrop: view === 'notes' ? (n: Note) => { void bulkUpdate([n.id], { pinned: !n.pinned }); haptic(); } : undefined,
     onTrash: view === 'trash' ? undefined : (n: Note) => trash([n]),
     onMoveTo: view === 'trash' ? undefined : (n: Note, nb: string) => { void bulkUpdate([n.id], { notebookId: nb }); ui.showToast('Moved to notebook', () => void bulkUpdate([n.id], { notebookId: n.notebookId })); haptic(); },
     onSwipePin: view === 'notes' ? (n: Note) => { void bulkUpdate([n.id], { pinned: !n.pinned }); } : undefined,
@@ -134,7 +145,7 @@ export function NotesScreen({ view }: { view: View }) {
   };
 
   return (
-    <div className="pb-28">
+    <div className={`pb-28 ${emptying ? 'emptying' : ''}`}>
       {selecting ? (
         <div className="sticky top-2 z-30 mx-2 mt-[env(safe-area-inset-top)] rise soft-card px-1.5 py-1 shadow-xl">
           <div className="flex items-center gap-0.5">
@@ -194,7 +205,11 @@ export function NotesScreen({ view }: { view: View }) {
             {tags.map((t) => <Chip key={t} active={ui.tag === t} onClick={() => ui.setTag(ui.tag === t ? undefined : t)}>#{t}</Chip>)}
           </div>
           {view === 'trash' && notes.length > 0 && (
-            <button className="text-sm text-accent underline" onClick={() => { if (confirm('Empty trash? This cannot be undone.')) void emptyTrash(); }}>Empty trash</button>
+            <button className="tint press px-3.5 py-1.5 text-sm font-medium text-accent" disabled={emptying} onClick={() => {
+              if (!confirm('Empty trash? This cannot be undone.')) return;
+              setEmptying(true); haptic(20);
+              setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
+            }}><Trash2 size={14} aria-hidden />Empty trash</button>
           )}
         </div>
       )}
@@ -228,7 +243,7 @@ export function NotesScreen({ view }: { view: View }) {
         {pinned.length > 0 && (
           <>
             <h2 className="mb-1.5 text-xs font-semibold text-muted">Pinned</h2>
-            <NoteGrid notes={pinned} sortable={canReorder} onReorder={reorder('pinned')} {...gridProps} />
+            <NoteGrid strip notes={pinned} sortable={canReorder} onReorder={reorder('pinned')} {...gridProps} />
             {others.length > 0 && <h2 className="mb-1.5 mt-2 text-xs font-semibold text-muted">Others</h2>}
           </>
         )}

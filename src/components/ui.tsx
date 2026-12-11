@@ -46,10 +46,13 @@ const ART: Record<EmptyKind, ReactNode> = {
     <circle cx="88" cy="68" r="14" fill="var(--accent)" /><path d="M88 61v14M81 68h14" stroke="var(--on-accent)" strokeWidth="2.5" strokeLinecap="round" />
   </>),
   trash: (<>
+    <rect className="art-paper" style={{ animationDelay: '0.5s' }} x="50" y="-6" width="12" height="15" rx="2" fill="var(--card)" stroke="var(--line)" />
+    <rect className="art-paper" style={{ animationDelay: '0.8s' }} x="66" y="-6" width="11" height="14" rx="2" fill="var(--card)" stroke="var(--line)" />
+    <rect className="art-paper" style={{ animationDelay: '1.1s' }} x="42" y="-6" width="10" height="13" rx="2" fill="var(--card)" stroke="var(--line)" />
     <path d="M38 30l4 46h36l4-46" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M32 26h56" stroke="var(--muted)" strokeWidth="3" strokeLinecap="round" /><path d="M52 26v-6h16v6" stroke="var(--muted)" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
     <path d="M52 38v26M60 38v26M68 38v26" stroke="var(--line)" strokeWidth="2.5" strokeLinecap="round" />
-    <circle cx="90" cy="24" r="4" fill="var(--accent)" opacity=".6" /><circle cx="28" cy="40" r="3" fill="var(--accent)" opacity=".4" />
+    <g className="art-lid"><path d="M32 26h56" stroke="var(--muted)" strokeWidth="3" strokeLinecap="round" /><path d="M52 26v-6h16v6" stroke="var(--muted)" strokeWidth="2.5" fill="none" strokeLinejoin="round" /></g>
+    <circle className="art-spark" cx="90" cy="24" r="4" fill="var(--accent)" opacity=".6" /><circle className="art-spark" style={{ animationDelay: '1.6s' }} cx="28" cy="40" r="3" fill="var(--accent)" opacity=".4" />
   </>),
   archive: (<>
     <rect x="24" y="22" width="72" height="18" rx="5" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" />
@@ -66,7 +69,7 @@ const ART: Record<EmptyKind, ReactNode> = {
 export function EmptyState({ title, hint, variant = 'notes' }: { emoji?: string; title: string; hint?: string; variant?: EmptyKind }) {
   return (
     <div className="mx-auto mt-16 max-w-xs text-center text-muted">
-      <svg viewBox="0 0 120 90" className="rise mx-auto h-24 w-32" aria-hidden>{ART[variant]}</svg>
+      <svg viewBox="0 0 120 90" className={`rise mx-auto h-24 w-32 overflow-visible ${variant === 'trash' ? 'trash-art' : ''}`} aria-hidden>{ART[variant]}</svg>
       <p className="mt-3 text-lg text-ink">{title}</p>
       {hint && <p className="mt-1 text-sm">{hint}</p>}
     </div>
@@ -156,6 +159,26 @@ export function PageSkeleton() {
       <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-28 rounded-2xl" style={{ animationDelay: `${i * 90}ms` }} />)}</div>
     </div>
   );
+}
+
+/** A number that counts up or down to its new value. Snaps when motion is reduced. */
+export function AnimatedNumber({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (from.current === value) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = value; setShown(value); return; }
+    const start = performance.now(), a = from.current, dur = 350;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / dur);
+      setShown(Math.round(a + (value - a) * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <span className="tabular-nums">{shown}</span>;
 }
 
 export interface DropOption { key: string; label: string; className?: string; preview?: ReactNode }

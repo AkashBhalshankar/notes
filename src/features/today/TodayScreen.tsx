@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Note } from '../../db/types';
-import { EmptyState } from '../../components/ui';
+import { AnimatedNumber, EmptyState } from '../../components/ui';
 import { useUI } from '../../app/store';
 import { completeReminder, snoozeReminder } from '../reminders/reminders';
 import { getTemplate, useTemplates } from '../templates/store';
@@ -69,7 +69,7 @@ export function TodayScreen() {
           <p className="text-sm text-muted">{now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'}</p>
           <h1 className="text-3xl font-semibold leading-tight">{format(now, 'EEEE')}</h1>
           <p className="text-sm text-muted">{format(now, 'd MMMM yyyy')} · <Link to="/calendar" className="text-accent underline">Calendar</Link></p>
-          <p className="mt-2 text-xs text-muted">{planned === 0 ? 'Nothing scheduled' : `${doneCount} of ${planned} reminders done`}</p>
+          <p className="mt-2 text-xs text-muted">{planned === 0 ? 'Nothing scheduled' : <><AnimatedNumber value={doneCount} /> of {planned} reminders done</>}</p>
         </div>
         <svg viewBox="0 0 44 44" className="h-20 w-20 shrink-0 -rotate-90" role="img" aria-label={`${doneCount} of ${planned} reminders done`}>
           <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="4.5" />

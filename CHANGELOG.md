@@ -66,3 +66,8 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Settings sections as icon cards; high-contrast option; Sounds toggle; look step in the welcome tour (now 4 steps).
 - Desktop: the editor opens as a right-hand pane beside the list at 1280 px and wider.
 - Hover peek on long notes (desktop). Peach accent darkened for contrast.
+
+## UI batch 4
+- Drag zones: Pin, Delete and Archive slide up while a card is dragged; pinned notes sit in a sideways strip.
+- Trash: Empty trash makes cards crumple and fall in turn; the empty state has papers dropping into a bin with a popping lid.
+- Header shows an icon and the screen name; word and reminder counts tween; one-time swipe tip on touch; hold ring before drag.

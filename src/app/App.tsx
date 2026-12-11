@@ -43,6 +43,12 @@ import { startTemplate } from '../features/templates/create';
 import { useTemplateSync } from '../features/templates/store';
 
 const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
+function titleFor(path: string) {
+  const hit = SIDE.find(([to]) => to === path);
+  if (hit) return { label: hit[1], Icon: hit[2] };
+  const seg = path.split('/')[1] ?? '';
+  return seg ? { label: seg[0].toUpperCase() + seg.slice(1), Icon: Compass } : { label: APP_NAME, Icon: NotebookText };
+}
 const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
 
@@ -51,6 +57,7 @@ function Shell() {
   const navigate = useNavigate();
   const tour = useTour();
   const { pathname } = useLocation();
+  const title = titleFor(pathname);
   const navIdx = NAV.findIndex(([to]) => to === pathname);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -168,7 +175,7 @@ function Shell() {
       </aside>
       <div className="min-w-0 flex-1">
       <div className={`sticky top-0 z-20 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 ${scrolled ? 'hdr-scrolled' : ''}`}>
-        <h1 className={`font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}>{APP_NAME}</h1>
+        <h1 className={`flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}><span key={pathname} className="pop grid h-8 w-8 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><title.Icon size={18} aria-hidden /></span>{title.label}</h1>
         <div className="flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
           <IconButton label={`Theme: ${theme}`} onClick={() => reveal(() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light'), window.innerWidth - 100, 28)}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>

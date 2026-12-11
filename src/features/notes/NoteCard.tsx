@@ -32,6 +32,8 @@ export function NoteCard(p: Props) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
   const passed = useRef(false);
+  const [held, setHeld] = useState(false);
+  const holdTimer = useRef<number>();
   const [peek, setPeek] = useState<{ x: number; y: number } | null>(null);
   const peekTimer = useRef<number>();
   const longPress = useRef<number>();
@@ -46,13 +48,14 @@ export function NoteCard(p: Props) {
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
     start.current = { x: t.clientX, y: t.clientY, swiping: false };
+    if (p.sortable) holdTimer.current = window.setTimeout(() => { setHeld(true); haptic(10); }, 280);
     if (!p.sortable) longPress.current = window.setTimeout(() => p.onToggleSelect(n.id), 450);
   };
   const onTouchMove = (e: React.TouchEvent) => {
     const s = start.current; if (!s || (!p.onSwipe && !p.onSwipePin) || p.selecting) return;
     const t = e.touches[0];
     const mx = t.clientX - s.x, my = t.clientY - s.y;
-    if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearTimeout(longPress.current);
+    if (Math.abs(mx) > 8 || Math.abs(my) > 8) { clearTimeout(longPress.current); if (!held) clearTimeout(holdTimer.current); }
     if (!s.swiping && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.5) s.swiping = true;
     if (s.swiping) {
       const ok = mx < 0 ? !!p.onSwipe : !!p.onSwipePin;
@@ -64,7 +67,7 @@ export function NoteCard(p: Props) {
     }
   };
   const onTouchEnd = () => {
-    clearTimeout(longPress.current);
+    clearTimeout(longPress.current); clearTimeout(holdTimer.current); setHeld(false);
     if (start.current?.swiping && Math.abs(dx) > 90) (dx < 0 ? p.onSwipe : p.onSwipePin)?.(n);
     setDx(0); start.current = null; passed.current = false;
   };
@@ -95,9 +98,9 @@ export function NoteCard(p: Props) {
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
         transition={{ delay: reduce || dx ? 0 : Math.min(p.index, 9) * 0.035, duration: dx ? 0 : 0.25 }}
-        style={{ ...noteTint(n), opacity: isDragging ? 0.9 : undefined }}
+        style={{ ...noteTint(n), '--i': Math.min(p.index, 8), opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
-          isDragging ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''}`}
+          isDragging ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''}`}
         onClick={() => (p.selecting ? p.onToggleSelect(n.id) : p.onOpen(n))}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
