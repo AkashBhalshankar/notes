@@ -123,7 +123,7 @@ export function NoteCard(p: Props) {
         {thumb && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
         {n.locked ? (
-          <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />Locked note</p>
+          <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />Locked note<span aria-hidden className="private-label">private</span></p>
         ) : items.length ? (
           <>
           <ul className="space-y-0.5 text-sm">

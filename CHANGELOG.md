@@ -91,3 +91,11 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - PDF export: every page has the Notes logo header and a footer with export date and page number.
 - PDF export keeps the note's colour, font, paper (ruled with red margin, grid, dotted), highlights and stickers.
 - The app is now called A1Notes: browser title, install name, sidebar and header, tour, PDF header and footer, share cards, Android wrapper name.
+
+## Branding
+- New A1 logo: a yellow sticky note with tape on a sky tile (`scripts/logo.svg`, rendered by `scripts/render-icons.mjs`). Used for the app icon, favicon, install icon, splash, About card, PDF header and share cards.
+- Wordmark with a tilted pink 1, tagline "Your brain, on sticky notes" (tour, PDF footer, share card, splash, About).
+- Splash screen on startup. Desk backgrounds in Settings: dots, grid, cork board, plain.
+- Template gallery as coloured sticky pads; sticky-note empty states; taped "private" label on locked notes and the PIN prompt.
+- Today: daily prompt and a Sunday recap sticky. Store images in `store/` (phone screenshots and a 1024x500 feature graphic).
+- The Done button is hidden in the Sticky look (the back arrow does the same), which frees room for the title.

@@ -5,7 +5,7 @@ import { Archive, CalendarDays, Compass, RefreshCw, LayoutGrid, List, Moon, Note
 import { APP_NAME } from '../config';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
-import { Toast, IconButton, PageSkeleton } from '../components/ui';
+import { Toast, IconButton, PageSkeleton, Wordmark } from '../components/ui';
 import { NotesScreen, startNote } from '../features/notes/NotesScreen';
 const loadEditor = () => import('../features/notes/editor/EditorSheet').then((m) => ({ default: m.EditorSheet }));
 const EditorSheet = lazy(loadEditor);
@@ -46,7 +46,7 @@ import { useTemplateSync } from '../features/templates/store';
 const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
 function titleFor(path: string) {
   const hit = SIDE.find(([to]) => to === path);
-  if (hit) return { label: hit[1], Icon: hit[2] };
+  if (hit) return { label: path === '/' ? APP_NAME : hit[1], Icon: hit[2] };
   const seg = path.split('/')[1] ?? '';
   return seg ? { label: seg[0].toUpperCase() + seg.slice(1), Icon: Compass } : { label: APP_NAME, Icon: NotebookText };
 }
@@ -54,7 +54,7 @@ const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
 
 function Shell() {
-  const { theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
+  const { theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics, layout, setPref, editingId, openEditor, indic } = useUI();
   const navigate = useNavigate();
   const tour = useTour();
   const { pathname } = useLocation();
@@ -78,7 +78,7 @@ function Shell() {
   useSpendAlert(showToast);
   useNudges(showToast);
 
-  useEffect(() => { applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }); }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
+  useEffect(() => { applyPrefs({ theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }); }, [theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
   useEffect(() => { document.documentElement.dataset.layout = layout; }, [layout]);
   useEffect(() => { if (indic) void loadIndicFonts(); }, [indic]);
   useEffect(() => {
@@ -88,16 +88,16 @@ function Shell() {
   }, []);
   useEffect(() => {
     if (theme !== 'sunset') return;
-    const t = setInterval(() => applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }), 300_000);
+    const t = setInterval(() => applyPrefs({ theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics }), 300_000);
     return () => clearInterval(t);
-  }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
+  }, [theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
   useEffect(() => {
     if (theme !== 'auto') return;
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const h = () => applyPrefs({ theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics });
+    const h = () => applyPrefs({ theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics });
     mq.addEventListener('change', h);
     return () => mq.removeEventListener('change', h);
-  }, [theme, look, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
+  }, [theme, look, desk, accent, sounds, contrast, reduceMotion, reduceTransparency, textSize, haptics]);
 
   // Pull down from the top of a screen to refresh it.
   const [pull, setPull] = useState(0);
@@ -191,7 +191,7 @@ function Shell() {
     <div className="mx-auto min-h-[100dvh] max-w-[900px] lg:flex lg:max-w-[1320px]">
       <a href="#main" className="sr-only z-[100] rounded bg-accent px-3 py-2 text-onaccent focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
       <aside aria-label="Sidebar" className="sticky top-0 hidden h-[100dvh] w-56 shrink-0 flex-col gap-1 border-r border-line px-3 py-5 lg:flex">
-        <p className="mb-4 px-3 text-xl font-semibold">{APP_NAME}</p>
+        <p className="mb-4 px-3 text-2xl font-black"><Wordmark /></p>
         {SIDE.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isActive ? 'is-on font-semibold' : 'text-muted hover:text-ink'}`}>
             <Icon {...ICON} />{label}
@@ -202,7 +202,7 @@ function Shell() {
       </aside>
       <div className="min-w-0 flex-1">
       <div className={`sticky top-0 z-20 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 ${scrolled ? 'hdr-scrolled' : ''}`}>
-        <h1 className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}><span key={pathname} className="title-icon pop grid h-8 w-8 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><title.Icon size={18} aria-hidden /></span>{title.label}</h1>
+        <h1 className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}><span key={pathname} className="title-icon pop grid h-8 w-8 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><title.Icon size={18} aria-hidden /></span>{title.label === APP_NAME ? <Wordmark /> : title.label}</h1>
         <div className="ml-auto flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
           <IconButton label={`Theme: ${theme}`} onClick={() => reveal(() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light'), window.innerWidth - 100, 28)}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>

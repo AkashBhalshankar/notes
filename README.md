@@ -7,7 +7,7 @@ Offline-first notes app (React + TypeScript + Vite + Dexie + TipTap), shipped as
 - `npm run build` type-check and build to `dist/`
 - `npm run preview` serve the build locally (test install and offline here)
 - `npm run lint` / `npm run test` / `npm run format`
-- `node scripts/make-icons.mjs` regenerate the app icons
+- `node scripts/render-icons.mjs` regenerate the app icons from `scripts/logo.svg` (dev tool, needs playwright-core and a Chromium path in `CHROME`)
 
 ## Deploy (Cloudflare Pages)
 1. Push the repo to GitHub.

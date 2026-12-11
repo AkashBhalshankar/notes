@@ -448,3 +448,29 @@ mark[data-hl='pink'] { background: #ffb3dc; color: inherit; border-radius: 3px; 
 :root[data-look='sticky'] .app-title, :root[data-look='sticky'] main h1 { width: fit-content; padding-bottom: 7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 Q12 1 25 5 T50 4 T75 5 T99 3' fill='none' stroke='%23ff7ac8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left bottom / 100% 7px; }
 :root[data-look='sticky'] .app-title.small { background: none; padding-bottom: 0; }
 :root[data-look='sticky'] main section > h2 { padding-bottom: 5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4 Q12 1 25 4 T50 3 T75 4 T99 2' fill='none' stroke='%2352b8ff' stroke-width='1.8' stroke-linecap='round' stroke-opacity='.7'/%3E%3C/svg%3E") no-repeat left bottom / 100% 5px; }
+
+/* Branding: wordmark, desk wallpapers, template pads, private label */
+.wordmark b { display: inline-block; rotate: -6deg; font-size: 1.12em; color: #d6338f; }
+:root[data-theme='dark'] .wordmark b { color: #ff8ccd; }
+:root[data-look='sticky'][data-desk='grid'] body { background-image: linear-gradient(rgba(150, 110, 10, 0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(150, 110, 10, 0.14) 1px, transparent 1px); background-size: 24px 24px; }
+:root[data-look='sticky'][data-desk='plain'] body { background-image: none; }
+:root[data-look='sticky'][data-desk='cork'] body { background-color: #d9ab6f; background-image: radial-gradient(rgba(120, 70, 20, 0.28) 1.4px, transparent 1.6px), radial-gradient(rgba(255, 235, 190, 0.35) 1px, transparent 1.2px); background-size: 13px 13px, 21px 21px; background-position: 0 0, 6px 8px; }
+:root[data-look='sticky'][data-desk='cork'][data-theme='dark'] body { background-color: #4b3520; }
+:root[data-look='sticky'] .pad { position: relative; border-radius: 3px 3px 14px 3px; border: 0; box-shadow: 0 6px 10px rgba(120, 90, 10, 0.25); }
+:root[data-look='sticky'] .pad::before { content: ''; position: absolute; top: -6px; left: 50%; width: 34px; height: 12px; translate: -50% 0; rotate: -3deg; background: rgba(255, 255, 255, 0.65); box-shadow: 0 1px 2px rgba(22, 51, 90, 0.2); }
+:root[data-look='sticky'] .pad .pad-emoji { background: rgba(255, 255, 255, 0.55) !important; }
+:root[data-look='sticky'] .pad:nth-child(odd) { rotate: -0.8deg; }
+:root[data-look='sticky'] .pad:nth-child(even) { rotate: 0.8deg; }
+:root[data-look='sticky'] .pad[data-pad='0'] { background: var(--c0); } :root[data-look='sticky'] .pad[data-pad='1'] { background: var(--c1); }
+:root[data-look='sticky'] .pad[data-pad='2'] { background: var(--c2); } :root[data-look='sticky'] .pad[data-pad='3'] { background: var(--c3); }
+:root[data-look='sticky'] .pad[data-pad='4'] { background: var(--c4); } :root[data-look='sticky'] .pad[data-pad='5'] { background: var(--c5); }
+:root[data-look='sticky'] .pad[data-pad='6'] { background: var(--c6); }
+.private-label { display: none; }
+:root[data-look='sticky'] .private-label { display: inline-block; margin-left: auto; padding: 1px 8px; font-family: var(--hand); font-size: 0.7rem; color: #16335a; background: rgba(255, 255, 255, 0.7); border: 1px dashed rgba(22, 51, 90, 0.5); rotate: -4deg; }
+:root[data-look='sticky'] .sticky-recap { background: var(--c3); }
+:root[data-look='sticky'] .sticky-recap::before { background: rgba(110, 195, 255, 0.78); }
+.pin-note { display: none; }
+:root[data-look='sticky'] .pin-note { display: block; position: relative; padding: 1rem 0.75rem 0.6rem; text-align: center; font-size: 0.85rem; background: var(--c0); border-radius: 3px 3px 14px 3px; rotate: -1deg; box-shadow: 0 6px 10px rgba(120, 90, 10, 0.25); }
+:root[data-look='sticky'] .pin-note::before { content: ''; position: absolute; top: -8px; left: 50%; width: 80px; height: 15px; translate: -50% 0; background: repeating-linear-gradient(45deg, rgba(255, 140, 205, 0.85) 0 6px, rgba(255, 255, 255, 0.7) 6px 12px); box-shadow: 0 1px 3px rgba(22, 51, 90, 0.25); }
+
+:root[data-look='sticky'] .ios-only { display: none; }

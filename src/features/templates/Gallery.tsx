@@ -55,8 +55,8 @@ export function Gallery({ onClose }: { onClose: () => void }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {list.map((t) => (
               <button key={t.id} onClick={go(() => startTemplate(t.id))} style={{ animationDelay: `${Math.min(n++, 12) * 25}ms` }}
-                className="press lift rise soft-card flex items-center gap-2.5 rounded-2xl p-2.5 text-left text-sm font-medium">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xl" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }} aria-hidden>{t.emoji}</span>
+                className="pad press lift rise soft-card flex items-center gap-2.5 rounded-2xl p-2.5 text-left text-sm font-medium" data-pad={(t.color ?? 0) as number}>
+                <span className="pad-emoji grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xl" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }} aria-hidden>{t.emoji}</span>
                 <span className="min-w-0 leading-tight">{t.name}</span>
               </button>
             ))}

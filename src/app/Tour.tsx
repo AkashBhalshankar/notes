@@ -3,7 +3,7 @@ import { Lock, NotebookPen, Palette, Sunrise, type LucideIcon } from 'lucide-rea
 import { useUI, type Look } from './store';
 
 const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: NotebookPen, title: 'Welcome to A1Notes', body: 'Tap + for a note, checklist, voice note, photo or a ready-made template. Everything saves as you type.' },
+  { icon: NotebookPen, title: 'Welcome to A1Notes', body: 'Your brain, on sticky notes. Tap + for a note, checklist, voice note, photo or a ready-made template. Everything saves as you type.' },
   { icon: Sunrise, title: 'Today shows what matters', body: 'Bills, birthdays, exams and reminders you set appear on Today. The 🧭 Areas page holds money, health, trips and more.' },
   { icon: Palette, title: 'Pick your look', body: 'Change it any time in Settings.' },
   { icon: Lock, title: 'Your notes stay with you', body: 'Notes live only on this device and work offline. Use Settings > Backup now and then so you never lose them.' },

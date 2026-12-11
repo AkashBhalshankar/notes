@@ -25,6 +25,7 @@ export function PinPrompt({ onSubmit, onCancel }: { onSubmit: (pin: string) => P
   return (
     <Modal title="Locked note" onClose={onCancel}>
       <form onSubmit={submit} className="space-y-3">
+        <p className="pin-note hand-text" aria-hidden>private · enter your PIN to peel the tape</p>
         <input autoFocus inputMode="numeric" type="password" autoComplete="off" maxLength={6} aria-label="PIN" value={pin}
           onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setErr(''); }} className={input} />
         {err && <p role="alert" className="text-sm text-red-600">{err}</p>}

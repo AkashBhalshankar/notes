@@ -6,11 +6,12 @@ import type { SortKey } from '../features/notes/filter';
 
 export type ThemeMode = 'light' | 'dark' | 'auto' | 'sunset';
 export type Look = 'sticky' | 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
+export type Desk = 'dots' | 'grid' | 'cork' | 'plain';
 export type TextSize = 'small' | 'medium' | 'large' | 'system';
 
 interface Prefs {
   theme: ThemeMode; layout: 'grid' | 'list' | 'board'; sort: SortKey; textSize: TextSize;
-  look: Look; accent: string; sounds: boolean; contrast: boolean; reduceMotion: boolean; reduceTransparency: boolean; installDismissed: boolean;
+  look: Look; desk: Desk; accent: string; sounds: boolean; contrast: boolean; reduceMotion: boolean; reduceTransparency: boolean; installDismissed: boolean;
   haptics: boolean; headingPopup: boolean;
   backupReminder: boolean; lastBackupAt: number; firstRunAt: number; lastNudgeAt: number;
   voiceIntroSeen: boolean; indic: boolean; tourSeen: boolean; gestureHint: boolean; lookV: number;
@@ -27,7 +28,7 @@ interface UI extends Prefs {
 }
 
 const defaults: Prefs = {
-  theme: 'auto', look: 'sticky', accent: '', sounds: false, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
+  theme: 'auto', look: 'sticky', desk: 'dots', accent: '', sounds: false, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
   voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false, lookV: 0,
 };
@@ -67,13 +68,14 @@ export async function loadPrefs() {
 }
 
 /** Apply theme, text size and haptics to the document. */
-export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { look?: Look; accent?: string; sounds?: boolean; contrast?: boolean; reduceMotion?: boolean; reduceTransparency?: boolean }) {
+export function applyPrefs(p: Pick<Prefs, 'theme' | 'textSize' | 'haptics'> & { look?: Look; desk?: Desk; accent?: string; sounds?: boolean; contrast?: boolean; reduceMotion?: boolean; reduceTransparency?: boolean }) {
   const hour = new Date().getHours() + new Date().getMinutes() / 60;
   const dark = p.look === 'bold' || p.look === 'midnight' || p.theme === 'dark' || (p.theme === 'sunset' && (hour >= 18.5 || hour < 6)) || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.size = p.textSize;
   root.dataset.look = p.look ?? 'sticky';
+  root.dataset.desk = p.desk ?? 'dots';
   root.dataset.contrast = p.contrast ? 'high' : 'normal';
   root.dataset.reduceMotion = String(!!p.reduceMotion);
   root.dataset.reduceTransparency = String(!!p.reduceTransparency);

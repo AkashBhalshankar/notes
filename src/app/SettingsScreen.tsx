@@ -11,10 +11,11 @@ import type { Category } from '../db/types';
 import { nanoid } from 'nanoid';
 import { DEFAULT_STYLES, PLACEHOLDERS, type PostStyle } from '../features/events/post';
 import { loadPostSettings, savePostHashtags, savePostSignature, savePostStyles } from '../features/events/postSettings';
-import { Segmented } from '../components/ui';
+import { Segmented, Wordmark } from '../components/ui';
 import { askConfirm } from '../components/Alert';
 import { reveal } from '../lib/viewTransition';
-import { loadPrefs, useUI, type Look } from './store';
+import { loadPrefs, useUI, type Desk, type Look } from './store';
+import { APP_NAME, TAGLINE } from '../config';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -111,6 +112,8 @@ export function SettingsScreen() {
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
           <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
+        <Row label="Desk background"><select aria-label="Desk background" value={ui.desk} onChange={(e) => ui.setPref('desk', e.target.value as Desk)} className={select}>
+          <option value="dots">Dots</option><option value="grid">Grid</option><option value="cork">Cork board</option><option value="plain">Plain</option></select></Row>
         <Row label="Accent colour">
           <span className="flex items-center gap-1.5">
             {['#a8431f', '#2563eb', '#0f766e', '#7c3aed', '#be185d', '#b6f24a'].map((c) => (
@@ -215,6 +218,13 @@ export function SettingsScreen() {
           <button className="rounded-lg border border-line px-3 py-1.5 text-sm" onClick={() => { void askConfirm('Reset categories to the defaults?', { ok: 'Reset' }).then((ok) => { if (ok) void saveCategories(DEFAULT_CATEGORIES); }); }}>Reset to defaults</button>
         </div>
       </Section>
+
+      <section className="soft-card mb-5 px-4 py-4 text-center" aria-label="About">
+        <img src="/icons/icon-192.png" alt="" className="mx-auto h-16 w-16 rounded-2xl shadow-md" />
+        <p className="mt-2 text-xl font-black"><Wordmark /></p>
+        <p className="hand-text text-sm text-muted">{TAGLINE}</p>
+        <p className="text-xs text-muted">{APP_NAME} · works offline · your notes stay on this device</p>
+      </section>
 
       <Section title="Storage and privacy">
         {usage && (

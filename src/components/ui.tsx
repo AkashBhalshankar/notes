@@ -38,13 +38,17 @@ export function Chip({ children, active, onClick, className = '' }: { children: 
   );
 }
 
+/** A1Notes name with a tilted pink 1. */
+export function Wordmark() {
+  return <span className="wordmark" aria-label="A1Notes">A<b aria-hidden>1</b>Notes</span>;
+}
+
 export type EmptyKind = 'notes' | 'trash' | 'archive' | 'search';
 const ART: Record<EmptyKind, ReactNode> = {
   notes: (<>
-    <rect x="26" y="14" width="68" height="64" rx="8" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" transform="rotate(-6 60 46)" />
-    <rect x="26" y="12" width="68" height="64" rx="8" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" />
-    <path d="M38 32h44M38 44h44M38 56h26" stroke="var(--line)" strokeWidth="3" strokeLinecap="round" />
-    <circle cx="88" cy="68" r="14" fill="var(--accent)" /><path d="M88 61v14M81 68h14" stroke="var(--on-accent)" strokeWidth="2.5" strokeLinecap="round" />
+    <g transform="rotate(-9 44 46)"><path d="M18 18h52v50H18z" fill="var(--c4)" /><rect x="32" y="12" width="22" height="8" rx="1" fill="#ff8ccd" opacity=".85" /></g>
+    <g transform="rotate(7 76 44)"><path d="M52 14h50v44l-12 14H52z" fill="var(--c0)" stroke="rgba(0,0,0,.06)" /><path d="M102 58l-12 14V62q0-4 4-4z" fill="rgba(0,0,0,.14)" /><rect x="66" y="8" width="22" height="8" rx="1" fill="#7fd0ff" opacity=".85" /><path d="M62 32h30M62 42h30M62 52h16" stroke="var(--ink)" strokeOpacity=".4" strokeWidth="3" strokeLinecap="round" /></g>
+    <circle cx="96" cy="72" r="13" fill="var(--accent)" /><path d="M96 65v14M89 72h14" stroke="var(--on-accent)" strokeWidth="2.5" strokeLinecap="round" />
   </>),
   trash: (<>
     <rect className="art-paper" style={{ animationDelay: '0.5s' }} x="50" y="-6" width="12" height="15" rx="2" fill="var(--card)" stroke="var(--line)" />
@@ -56,12 +60,14 @@ const ART: Record<EmptyKind, ReactNode> = {
     <circle className="art-spark" cx="90" cy="24" r="4" fill="var(--accent)" opacity=".6" /><circle className="art-spark" style={{ animationDelay: '1.6s' }} cx="28" cy="40" r="3" fill="var(--accent)" opacity=".4" />
   </>),
   archive: (<>
+    <path d="M34 8h52v22H34z" fill="var(--c2)" transform="rotate(-4 60 20)" /><path d="M40 4h40v22H40z" fill="var(--c3)" transform="rotate(3 60 14)" />
     <rect x="24" y="22" width="72" height="18" rx="5" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" />
     <path d="M30 40h60v34a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" />
     <rect x="48" y="50" width="24" height="8" rx="4" fill="var(--accent)" opacity=".85" />
   </>),
   search: (<>
-    <circle cx="54" cy="42" r="20" fill="var(--paper)" stroke="var(--muted)" strokeWidth="3.5" />
+    <g transform="rotate(-8 30 30)"><path d="M14 12h34v28H14z" fill="var(--c0)" /><rect x="22" y="8" width="16" height="6" rx="1" fill="#ff8ccd" opacity=".85" /></g>
+    <circle cx="54" cy="42" r="20" fill="var(--paper)" fillOpacity=".75" stroke="var(--muted)" strokeWidth="3.5" />
     <path d="M69 57l18 18" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" />
     <path d="M45 42h18" stroke="var(--line)" strokeWidth="3" strokeLinecap="round" />
   </>),

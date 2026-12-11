@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Note } from '../../db/types';
 import { streakDays } from './streak';
+import { dailyPrompt, weeklyRecap } from './recap';
 
 const MOODS = [['😴', 'tired'], ['😕', 'meh'], ['😌', 'chill'], ['😄', 'good'], ['🤩', 'unreal']] as const;
 const LINES = ['tired, be gentle', 'meh, still counts', 'locked in, lowkey chill', 'good day energy', 'main character mode'];
@@ -23,6 +24,7 @@ export function StickyWidgets({ left, notes, now }: { left: number; notes: Note[
   const mood = useLiveQuery(async () => (await db.settings.get(key))?.value as number | undefined, [key]);
   const streak = useMemo(() => streakDays(notes.map((n) => n.updatedAt), now), [notes, now]);
   const quest = useMemo(() => mainQuest(notes, now), [notes, now]);
+  const recap = useMemo(() => weeklyRecap(notes, now), [notes, now]);
   return (
     <div className="mb-4 space-y-2.5" aria-label="Today widgets">
       <div className="grid grid-cols-2 gap-2.5">
@@ -35,6 +37,16 @@ export function StickyWidgets({ left, notes, now }: { left: number; notes: Note[
         <p className="text-[11px] font-bold opacity-70">MAIN QUEST</p>
         <p className="hand-text text-lg font-semibold leading-snug">{quest ?? 'nothing urgent. enjoy it'}</p>
       </div>
+      <div className="soft-card p-3">
+        <p className="text-[11px] font-bold text-muted">TODAY I WANT TO NOTE</p>
+        <p className="hand-text mt-1 text-base">{dailyPrompt(now)}…</p>
+      </div>
+      {now.getDay() === 0 && (
+        <div className="sticky-quest sticky-recap relative px-4 pb-3 pt-5" aria-label="Weekly recap">
+          <p className="text-[11px] font-bold opacity-70">THIS WEEK</p>
+          <p className="hand-text text-lg font-semibold leading-snug">{recap.written} {recap.written === 1 ? 'note' : 'notes'} written · {recap.ticked} {recap.ticked === 1 ? 'task' : 'tasks'} ticked · {streak} day streak</p>
+        </div>
+      )}
       <div className="soft-card p-3">
         <p className="text-[11px] font-bold text-muted">VIBE CHECK</p>
         <div className="mt-1.5 flex items-center justify-between" role="radiogroup" aria-label="Mood">

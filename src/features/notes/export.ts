@@ -1,5 +1,6 @@
 import type { Note } from '../../db/types';
 import { download } from '../backup/backup';
+import { TAGLINE } from '../../config';
 
 const safeName = (n: Note) => (n.title.trim() || 'note').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 60);
 
@@ -125,6 +126,8 @@ async function elementToPdf(el: HTMLElement, filename: string, theme?: PdfTheme)
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(theme?.fg ?? '#787878');
       pdf.text(`Exported from A1Notes · ${date}`, 36, pageH - 24);
       pdf.text(`Page ${page + 1} of ${pages}`, pageW - 36, pageH - 24, { align: 'right' });
+      pdf.setFontSize(8);
+      pdf.text(TAGLINE, pageW / 2, pageH - 11, { align: 'center' });
     }
     pdf.save(filename);
   } finally {

@@ -33,12 +33,12 @@ export default defineConfig({
       manifest: {
         name: 'A1Notes',
         short_name: 'A1Notes',
-        description: 'Offline-first notes that feel like paper.',
+        description: 'Your brain, on sticky notes. Offline-first notes.',
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#f6f1e9',
-        theme_color: '#f6f1e9',
+        background_color: '#fff4b8',
+        theme_color: '#fff4b8',
         lang: 'en-IN',
         categories: ['productivity', 'utilities'],
         icons: [

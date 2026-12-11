@@ -1,4 +1,5 @@
 import type { Note } from '../../db/types';
+import { TAGLINE } from '../../config';
 import { download } from '../backup/backup';
 
 const PAPER = ['#ffffff', '#fde8ee', '#fff7d6', '#e3f6ea', '#e3eefe', '#ece6fb', '#ece9e4'];
@@ -50,8 +51,12 @@ async function draw(n: Pick<Note, 'title' | 'text' | 'color'>): Promise<Blob> {
   g.font = titleFont; tl.forEach((l) => { g.fillText(l, PAD, y); y += 78; });
   if (tl.length) y += 36;
   g.font = bodyFont; bl.forEach((l) => { g.fillText(l, PAD, y); y += 58; });
-  g.font = '500 28px system-ui, sans-serif'; g.fillStyle = '#66584a';
-  g.fillText('A1Notes', PAD, H - PAD - 8);
+  const logo = await new Promise<HTMLImageElement | null>((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/icons/icon-192.png'; });
+  if (logo) g.drawImage(logo, PAD, H - PAD - 14, 52, 52);
+  g.font = '800 32px system-ui, sans-serif'; g.fillStyle = '#16335a';
+  g.fillText('A1Notes', PAD + (logo ? 66 : 0), H - PAD - 12);
+  g.font = '500 22px system-ui, sans-serif'; g.fillStyle = '#66584a';
+  g.fillText(TAGLINE, PAD + (logo ? 66 : 0), H - PAD + 22);
   const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
   if (!blob) throw new Error('could not make image');
   return blob;
