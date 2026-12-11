@@ -55,3 +55,14 @@ export function allTags(all: Note[]): string[] {
   all.forEach((n) => n.deletedAt === undefined && n.tags.forEach((t) => set.add(t)));
   return [...set].sort();
 }
+
+/** Bucket notes under Today, Yesterday, This week and Earlier. Keeps the given order inside each bucket. */
+export function groupByAge(notes: Note[], key: 'updatedAt' | 'createdAt', now = new Date()): [string, Note[]][] {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const buckets: [string, Note[]][] = [['Today', []], ['Yesterday', []], ['This week', []], ['Earlier', []]];
+  for (const n of notes) {
+    const t = n[key];
+    buckets[t >= day ? 0 : t >= day - 864e5 ? 1 : t >= day - 6 * 864e5 ? 2 : 3][1].push(n);
+  }
+  return buckets.filter(([, l]) => l.length);
+}

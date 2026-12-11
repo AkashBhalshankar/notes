@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Briefcase, Check, ChevronDown, Folder, House } from 'lucide-react';
+import { Briefcase, X, Check, ChevronDown, Folder, House } from 'lucide-react';
 import { useUI } from '../app/store';
 
 /** Background and readable text colour for a note, honouring a custom colour. */
@@ -37,16 +37,36 @@ export function Chip({ children, active, onClick }: { children: ReactNode; activ
   );
 }
 
-export function EmptyState({ title, hint }: { emoji?: string; title: string; hint?: string }) {
+export type EmptyKind = 'notes' | 'trash' | 'archive' | 'search';
+const ART: Record<EmptyKind, ReactNode> = {
+  notes: (<>
+    <rect x="26" y="14" width="68" height="64" rx="8" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" transform="rotate(-6 60 46)" />
+    <rect x="26" y="12" width="68" height="64" rx="8" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" />
+    <path d="M38 32h44M38 44h44M38 56h26" stroke="var(--line)" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="88" cy="68" r="14" fill="var(--accent)" /><path d="M88 61v14M81 68h14" stroke="var(--on-accent)" strokeWidth="2.5" strokeLinecap="round" />
+  </>),
+  trash: (<>
+    <path d="M38 30l4 46h36l4-46" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M32 26h56" stroke="var(--muted)" strokeWidth="3" strokeLinecap="round" /><path d="M52 26v-6h16v6" stroke="var(--muted)" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+    <path d="M52 38v26M60 38v26M68 38v26" stroke="var(--line)" strokeWidth="2.5" strokeLinecap="round" />
+    <circle cx="90" cy="24" r="4" fill="var(--accent)" opacity=".6" /><circle cx="28" cy="40" r="3" fill="var(--accent)" opacity=".4" />
+  </>),
+  archive: (<>
+    <rect x="24" y="22" width="72" height="18" rx="5" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" />
+    <path d="M30 40h60v34a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" />
+    <rect x="48" y="50" width="24" height="8" rx="4" fill="var(--accent)" opacity=".85" />
+  </>),
+  search: (<>
+    <circle cx="54" cy="42" r="20" fill="var(--paper)" stroke="var(--muted)" strokeWidth="3.5" />
+    <path d="M69 57l18 18" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" />
+    <path d="M45 42h18" stroke="var(--line)" strokeWidth="3" strokeLinecap="round" />
+  </>),
+};
+
+export function EmptyState({ title, hint, variant = 'notes' }: { emoji?: string; title: string; hint?: string; variant?: EmptyKind }) {
   return (
     <div className="mx-auto mt-16 max-w-xs text-center text-muted">
-      <svg viewBox="0 0 120 90" className="mx-auto h-24 w-32" aria-hidden>
-        <rect x="26" y="14" width="68" height="64" rx="8" fill="var(--card)" stroke="var(--line)" strokeWidth="1.5" transform="rotate(-6 60 46)" />
-        <rect x="26" y="12" width="68" height="64" rx="8" fill="var(--paper)" stroke="var(--line)" strokeWidth="1.5" />
-        <path d="M38 32h44M38 44h44M38 56h26" stroke="var(--line)" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="88" cy="68" r="14" fill="var(--accent)" />
-        <path d="M88 61v14M81 68h14" stroke="var(--on-accent)" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
+      <svg viewBox="0 0 120 90" className="rise mx-auto h-24 w-32" aria-hidden>{ART[variant]}</svg>
       <p className="mt-3 text-lg text-ink">{title}</p>
       {hint && <p className="mt-1 text-sm">{hint}</p>}
     </div>
@@ -93,7 +113,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         className="max-h-[85dvh] w-full max-w-lg overflow-auto rounded-t-3xl bg-card p-5 shadow-xl sm:rounded-3xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <IconButton label="Close" onClick={onClose}>✕</IconButton>
+          <IconButton label="Close" onClick={onClose}><X size={18} aria-hidden /></IconButton>
         </div>
         {children}
       </div>

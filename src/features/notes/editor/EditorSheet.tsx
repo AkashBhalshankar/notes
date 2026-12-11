@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
+import { Archive, ArrowLeft, Bell, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, X, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -152,6 +152,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const galRef = useRef<HTMLInputElement>(null);
   const [notebooks, setNotebooks] = useState<{ id: string; name: string }[]>([]);
   const [typing, setTyping] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const [extrasOpen, toggleExtras] = useOpen('editor-extras', false);
   const [optsOpen, toggleOpts] = useOpen('editor-options');
   const [fmtOpen, toggleFmt] = useOpen('editor-format');
@@ -385,15 +386,16 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       style={noteTint(ui)}
     >
       <header className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
-        <IconButton label="Close editor" onClick={() => void close()}>←</IconButton>
+        <IconButton label="Close editor" onClick={() => void close()}><ArrowLeft size={20} aria-hidden /></IconButton>
         <input
           aria-label="Title" value={ui.title} placeholder="Title" onChange={(e) => patch({ title: e.target.value })}
           className={`min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none f-${ui.font}`}
         />
-        <IconButton label={draft.current.archived ? 'Unarchive' : 'Archive'} onClick={() => void act('archive')}>🗄</IconButton>
+        <IconButton label={focusMode ? 'Leave focus mode' : 'Focus mode'} active={focusMode} onClick={() => setFocusMode(!focusMode)}>{focusMode ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}</IconButton>
+        <IconButton label={draft.current.archived ? 'Unarchive' : 'Archive'} onClick={() => void act('archive')}><Archive size={18} aria-hidden /></IconButton>
         <IconButton label="Move to trash" onClick={() => void act('trash')}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
         <div className="relative">
-          <IconButton label="More" onClick={() => setMenu((m) => !m)} active={menu}>⋯</IconButton>
+          <IconButton label="More" onClick={() => setMenu((m) => !m)} active={menu}><MoreHorizontal size={20} aria-hidden /></IconButton>
           {menu && (
             <div className="absolute right-0 top-11 z-10 max-h-[70dvh] w-52 overflow-y-auto rounded-xl border border-line bg-card text-sm shadow-md" onMouseLeave={() => setMenu(false)}>
               {[
@@ -441,7 +443,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         </div>
       </header>
 
-      <div className={`flex items-start gap-1 px-3 pb-2 text-sm transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 ${typing ? 'opacity-60' : ''}`}>
+      <div hidden={focusMode} className={`flex items-start gap-1 px-3 pb-2 text-sm transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 ${typing ? 'opacity-60' : ''}`}>
         <button type="button" aria-expanded={optsOpen} aria-label={optsOpen ? 'Hide options' : 'Show options'} onClick={toggleOpts}
           className="press grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-card text-muted transition-colors hover:border-accent hover:text-accent">
           <SlidersHorizontal size={16} aria-hidden />
@@ -457,14 +459,14 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       </div>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
+      <div hidden={focusMode} className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
         {ui.tags.map((t) => (
-          <button key={t} className="rounded-full bg-black/10 px-2 py-0.5 text-xs" aria-label={`Remove tag ${t}`}
-            onClick={() => patch({ tags: ui.tags.filter((x) => x !== t) })}>#{t} ✕</button>
+          <button key={t} className="badge px-2 py-0.5 text-xs" aria-label={`Remove tag ${t}`}
+            onClick={() => patch({ tags: ui.tags.filter((x) => x !== t) })}>#{t} <X size={11} className="inline" aria-hidden /></button>
         ))}
         {ui.remindAt && (
-          <button className="rounded-full bg-accent/20 px-2 py-0.5 text-xs" onClick={() => setRemModal(true)}>
-            🔔 {format(ui.remindAt, 'd MMM, h:mm a')}{ui.repeat && ui.repeat !== 'none' ? ` · ${ui.repeat}` : ''}
+          <button className="tint px-2.5 py-0.5 text-xs font-medium text-accent" onClick={() => setRemModal(true)}>
+            <Bell size={12} aria-hidden />{format(ui.remindAt, 'd MMM, h:mm a')}{ui.repeat && ui.repeat !== 'none' ? ` · ${ui.repeat}` : ''}
           </button>
         )}
         {ui.locked && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">🔒 Locked</span>}
@@ -492,7 +494,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         <EditorContent editor={editor} />
       </div>
 
-      {(tplSchema || tpl?.widgets) && (
+      {(tplSchema || tpl?.widgets) && !focusMode && (
         <div className="shrink-0 border-t border-line bg-card">
           <button type="button" aria-expanded={extrasOpen} onClick={toggleExtras}
             className="press flex w-full items-center justify-between px-4 py-2.5 text-sm font-semibold">
@@ -565,7 +567,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
             <button key={label} className="rounded-lg px-2.5 py-1.5 hover:bg-accent/15" onMouseDown={(e) => e.preventDefault()}
               onClick={() => { applyToLine(editor, hint.start, fn); setHint(null); }}>{label}</button>
           ))}
-          <button className="px-2 text-muted" aria-label="Dismiss" onMouseDown={(e) => e.preventDefault()} onClick={() => setHint(null)}>✕</button>
+          <button className="px-2 text-muted" aria-label="Dismiss" onMouseDown={(e) => e.preventDefault()} onClick={() => setHint(null)}><X size={14} aria-hidden /></button>
         </div>
       )}
 
@@ -587,7 +589,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           <button type="button" aria-expanded={fmtOpen} onMouseDown={(ev) => ev.preventDefault()} onClick={toggleFmt} className="press inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-accent"><Type size={13} aria-hidden />{fmtOpen ? 'Hide formatting' : 'Formatting'}</button>
           {inChecklist && <button className="underline" onMouseDown={(e) => e.preventDefault()} onClick={() => editor && clearDone(editor)}>Clear done</button>}
         </div>
-        {editor && fmtOpen && <FormatBar editor={editor} onChecklist={toggleChecklist} />}
+        {editor && fmtOpen && !focusMode && <FormatBar editor={editor} onChecklist={toggleChecklist} />}
       </footer>
     </m.div>
   );

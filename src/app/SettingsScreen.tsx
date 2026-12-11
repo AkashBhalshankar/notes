@@ -11,6 +11,7 @@ import type { Category } from '../db/types';
 import { nanoid } from 'nanoid';
 import { DEFAULT_STYLES, PLACEHOLDERS, type PostStyle } from '../features/events/post';
 import { loadPostSettings, savePostHashtags, savePostSignature, savePostStyles } from '../features/events/postSettings';
+import { reveal } from '../lib/viewTransition';
 import { loadPrefs, useUI, type Look, type TextSize, type ThemeMode } from './store';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -93,9 +94,17 @@ export function SettingsScreen() {
       )}
 
       <Section title="Appearance">
-        <Row label="Theme"><select value={ui.theme} onChange={(e) => ui.setPref('theme', e.target.value as ThemeMode)} className={select}>
+        <div className="py-3" aria-label="Preview">
+          <div className="rounded-2xl border border-line p-3" style={{ background: 'var(--c2)' }}>
+            <p className="font-semibold" style={{ fontFamily: 'Georgia, serif' }}>Weekend plan</p>
+            <p className="mt-1 text-sm">Pick up books, call mom, book the 6 pm movie.</p>
+            <div className="mt-2 flex items-center gap-2"><span className="badge text-accent">Personal</span><span className="badge text-accent">#todo</span>
+              <span className="tint ml-auto px-3 py-1 text-xs font-medium text-accent">Accent</span></div>
+          </div>
+        </div>
+        <Row label="Theme"><select value={ui.theme} onChange={(e) => { const v = e.target.value as ThemeMode; reveal(() => ui.setPref('theme', v)); }} className={select}>
           <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></Row>
-        <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => ui.setPref('look', e.target.value as Look)} className={select}>
+        <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
           <option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
         <Row label="Accent colour">

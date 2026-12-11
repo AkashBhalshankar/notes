@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 import { useAttachmentUrl } from '../media/useAttachmentUrl';
 import { getTemplate } from '../templates/store';
 import { formatINR } from '../../lib/format';
-import { Archive, Bell, Lock, Pin } from 'lucide-react';
+import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, Square } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 
 function Hl({ text, q }: { text: string; q: string }) {
@@ -119,7 +119,7 @@ export function NoteCard(p: Props) {
           <ul className="space-y-0.5 text-sm">
             {items.slice(0, p.compact ? 3 : 6).map((i) => (
               <li key={i.id} className={i.done ? 'text-muted line-through' : ''}>
-                {i.done ? '☑' : '☐'} <Hl text={i.text} q={p.query} />
+                <span className="mr-1.5 inline-block align-[-2px]" aria-label={i.done ? 'Done' : 'Open'}>{i.done ? <CheckSquare size={14} aria-hidden /> : <Square size={14} aria-hidden />}</span><Hl text={i.text} q={p.query} />
               </li>
             ))}
             {items.length > 6 && <li className="text-muted">+{items.length - 6} more</li>}
@@ -147,7 +147,7 @@ export function NoteCard(p: Props) {
           <button type="button" aria-label="Note actions"
             className="tap absolute bottom-0 right-0 text-muted"
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); p.onMenu?.(n, e.currentTarget); }}>⋯</button>
+            onClick={(e) => { e.stopPropagation(); p.onMenu?.(n, e.currentTarget); }}><MoreHorizontal size={18} aria-hidden /></button>
         )}
       </m.article>
       {peek && (

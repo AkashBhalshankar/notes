@@ -33,6 +33,8 @@ const WorkScreen = lazy(() => import('../features/work/WorkScreen').then((m) => 
 import { useSpendAlert } from '../features/money/alert';
 import { useNudges } from '../features/work/data';
 import { haptic } from '../lib/haptics';
+import { reveal } from '../lib/viewTransition';
+import { SidebarFolders } from './SidebarFolders';
 import { blip } from '../lib/sound';
 import { TodayScreen } from '../features/today/TodayScreen';
 const TemplatesScreen = lazy(() => import('../features/templates/TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })));
@@ -161,6 +163,7 @@ function Shell() {
             <Icon {...ICON} />{label}
           </NavLink>
         ))}
+        <SidebarFolders />
         <button onClick={() => setFab(true)} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-medium text-onaccent"><Plus size={18} strokeWidth={1.5} aria-hidden />New note</button>
       </aside>
       <div className="min-w-0 flex-1">
@@ -168,7 +171,7 @@ function Shell() {
         <h1 className={`font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}>{APP_NAME}</h1>
         <div className="flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
-          <IconButton label={`Theme: ${theme}`} onClick={() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light')}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>
+          <IconButton label={`Theme: ${theme}`} onClick={() => reveal(() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light'), window.innerWidth - 100, 28)}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>
           <Link to="/areas" aria-label="Areas" className="tap text-muted lg:hidden"><Compass {...ICON} /></Link>
           <Link to="/settings" aria-label="Settings" className="tap text-muted lg:hidden"><Settings {...ICON} /></Link>
         </div>

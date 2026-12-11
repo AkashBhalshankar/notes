@@ -1,16 +1,18 @@
 import { useMemo } from 'react';
 import {
-  DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
+  DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import type { Note } from '../../db/types';
 import { useColumns } from './useColumns';
 import { NoteCard } from './NoteCard';
+import { pointerOf, targetAt, useDrag } from './dragDrop';
 
 interface Props {
   notes: Note[]; query: string; selected: string[]; list: boolean; sortable: boolean;
   onOpen: (n: Note) => void; onToggleSelect: (id: string) => void;
   onReorder: (ids: string[]) => void;
+  onTrash?: (n: Note) => void; onMoveTo?: (n: Note, notebookId: string) => void;
   onSwipe?: (n: Note) => void; onSwipePin?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
 }
 
@@ -27,7 +29,22 @@ export function NoteGrid(p: Props) {
     return out;
   }, [p.notes, cols]);
 
+  const drag = useDrag;
+  const onDragStart = (e: DragStartEvent) => drag.getState().set({ id: String(e.active.id), over: null });
+  const onDragMove = (e: DragMoveEvent) => {
+    const t = targetAt(pointerOf(e));
+    const cur = drag.getState().over;
+    if (JSON.stringify(t) !== JSON.stringify(cur)) drag.getState().set({ over: t });
+  };
   const onDragEnd = (e: DragEndEvent) => {
+    const t = drag.getState().over;
+    drag.getState().set({ id: undefined, over: null });
+    const note = p.notes.find((n) => n.id === String(e.active.id));
+    if (t && note) {
+      if (t.kind === 'bin') { const bin = document.querySelector('[data-drop-bin]')?.getBoundingClientRect(); if (bin) void import('../../lib/burst').then((m) => m.burst(bin.left + bin.width / 2, bin.top + bin.height / 2)); p.onTrash?.(note); }
+      else p.onMoveTo?.(note, t.id);
+      return;
+    }
     if (!e.over || e.active.id === e.over.id) return;
     const ids = p.notes.map((n) => n.id);
     p.onReorder(arrayMove(ids, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id))));
@@ -36,7 +53,7 @@ export function NoteGrid(p: Props) {
 
   return (
     <div ref={ref}>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => drag.getState().set({ id: undefined, over: null })}>
         <SortableContext items={p.notes.map((n) => n.id)} strategy={rectSortingStrategy}>
           <div className="flex gap-3">
             {columns.map((col, c) => (

@@ -152,7 +152,7 @@ input[type='checkbox']:checked { animation: tick-pop 0.22s var(--out); }
 /* Skeletons, page transition, sticky header, nav slider */
 .skeleton { background: linear-gradient(100deg, color-mix(in srgb, var(--ink) 6%, transparent) 30%, color-mix(in srgb, var(--ink) 13%, transparent) 50%, color-mix(in srgb, var(--ink) 6%, transparent) 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.page-in { animation: page-in 0.22s var(--out) both; }
+.page-in { animation: page-in 0.22s var(--out); }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .hdr-scrolled { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--line); }
 .nav-slider { height: 100%; border-radius: 9999px; background: color-mix(in srgb, var(--accent) 14%, transparent); transition: transform 0.3s cubic-bezier(.3,1.2,.4,1); }
@@ -188,3 +188,21 @@ header input[placeholder='Title']:focus, header input:focus { text-shadow: 0 0 1
 :root[data-contrast='high'] :focus-visible { outline-width: 3px; }
 :root[data-contrast='high'] button, :root[data-contrast='high'] a { text-decoration-thickness: 2px; }
 @media (pointer: coarse) { .tap { min-height: 48px; } }
+
+/* Trash bin for drag and drop */
+.bin { position: fixed; left: 50%; bottom: 1.25rem; z-index: 85; display: flex; align-items: center; gap: 0.625rem; padding: 0.875rem 1.5rem; border-radius: 9999px; color: #fff; background: #5a5f6b; box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5); pointer-events: none; transform: translate(-50%, 160%) scale(0.9); opacity: 0; transition: transform 0.35s cubic-bezier(.3,1.3,.4,1), opacity 0.2s, background-color 0.2s; }
+.bin-in { transform: translate(-50%, 0) scale(1); opacity: 1; }
+.bin-hot { background: #e5484d; transform: translate(-50%, -6px) scale(1.14); animation: bin-wiggle 0.5s ease-in-out infinite; }
+.bin-lid { transform-origin: 8px 13px; transition: transform 0.25s cubic-bezier(.3,1.4,.4,1); }
+.bin-hot .bin-lid { transform: rotate(-24deg) translateY(-2px); }
+@keyframes bin-wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -2.5deg; } 75% { rotate: 2.5deg; } }
+@media (prefers-reduced-motion: reduce) { .bin-hot { animation: none; } }
+[data-drop-notebook].drop-hot { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 2px var(--accent); transform: scale(1.03); }
+
+/* Circular theme reveal */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* Focus writing mode */
+.focus-mode { transition: opacity 0.25s; }
