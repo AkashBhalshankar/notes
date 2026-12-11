@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
-import { PanelsTopLeft, BookOpen, CalendarDays, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
+﻿import { Link } from 'react-router-dom';
+import { History, PanelsTopLeft, BookOpen, CalendarDays, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
 
 const AREAS: { to: string; icon: LucideIcon; name: string; hint: string }[] = [
   { to: '/calendar', icon: CalendarDays, name: 'Calendar', hint: 'Month view of reminders, bills, birthdays, exams' },
+  { to: '/timeline', icon: History, name: 'Timeline', hint: 'All your notes along a date line' },
   { to: '/whiteboard', icon: PanelsTopLeft, name: 'Whiteboard', hint: 'Drag notes anywhere, string joins linked notes' },
   { to: '/money', icon: Wallet, name: 'Money', hint: 'Expenses, bills, owed, splits, goals, milk and maid' },
   { to: '/jobs', icon: Briefcase, name: 'Jobs', hint: 'Application board, daily goal, prep, offers, messages' },
@@ -33,3 +34,5 @@ export function AreasScreen() {
     </div>
   );
 }
+
+

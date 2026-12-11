@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUI } from './store';
-import { blip } from '../lib/sound';
+import { blip, setSoundPack } from '../lib/sound';
 import { haptic } from '../lib/haptics';
 
 const TABS = ['/', '/today', '/archive', '/trash'];
@@ -20,6 +20,8 @@ export function Motion() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const trail = useUI((s) => s.trail);
+  const soundPack = useUI((s) => s.soundPack);
+  useEffect(() => setSoundPack(soundPack), [soundPack]);
 
   // Swipe sideways on empty space to change tab. Swipe in from the left edge to go back.
   useEffect(() => {

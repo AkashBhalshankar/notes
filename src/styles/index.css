@@ -666,3 +666,21 @@ article.ring-2 { translate: 0 -3px; }
 .view-archive article[data-fold] { animation: fold-away 0.5s cubic-bezier(.55, 0, .7, .4) forwards; }
 .view-trash article[data-fly], .view-archive article[data-fly] { animation: fly-tab 0.52s cubic-bezier(.5, 0, .8, .5) forwards; }
 
+
+/* Buddy, tag colours, slash menu, timeline */
+.buddy-bob { animation: buddy-bob 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes buddy-bob { 50% { translate: 0 -2px; rotate: 2deg; } }
+.buddy-hop { animation: buddy-hop 0.5s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100%; }
+@keyframes buddy-hop { 30% { translate: 0 -10px; scale: 0.92 1.1; } 60% { translate: 0 0; scale: 1.1 0.9; } }
+.buddy-eye { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes blink { 0%, 94%, 100% { scale: 1; } 97% { scale: 1 0.1; } }
+.buddy-bubble { position: relative; padding: 4px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tag-dot::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--tag); vertical-align: 1px; }
+.slash-menu { position: fixed; z-index: 70; width: 220px; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.4); animation: toast-in 0.15s var(--out); }
+.slash-menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 12px; text-align: left; font-size: 14px; }
+.slash-menu button[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.tl-line { position: relative; margin-left: 12px; padding-left: 20px; border-left: 2px dashed var(--line); }
+.tl-dot { position: absolute; left: -7px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); }
+.tl-item { animation: sticky-in 0.35s var(--out) both; }
+@media (prefers-reduced-motion: reduce) { .buddy-bob, .buddy-hop, .buddy-eye, .tl-item, .slash-menu { animation: none; } }
+

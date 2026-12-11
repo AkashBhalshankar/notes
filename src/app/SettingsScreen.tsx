@@ -16,6 +16,8 @@ import { askConfirm } from '../components/Alert';
 import { reveal } from '../lib/viewTransition';
 import { loadPrefs, useUI, type Desk, type Look } from './store';
 import { APP_NAME, TAGLINE } from '../config';
+import { Trophies } from '../features/xp/Trophies';
+import { blip } from '../lib/sound';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -137,12 +139,20 @@ export function SettingsScreen() {
         <Row label="Reduce transparency"><input type="checkbox" aria-label="Reduce transparency" checked={ui.reduceTransparency} onChange={(e) => ui.setPref('reduceTransparency', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Sound style" hint="Used for taps, delete and archive sounds">
+          <select aria-label="Sound style" className={select} value={ui.soundPack} onChange={(e) => { ui.setPref('soundPack', e.target.value as 'paper' | 'soft' | 'retro'); setTimeout(() => blip('done'), 60); }}>
+            <option value="paper">Paper</option><option value="soft">Soft</option><option value="retro">Retro arcade</option>
+          </select>
+        </Row>
         <div className="row flex items-center justify-between gap-3 py-3"><span>Text size</span>
           <Segmented label="Text size" value={ui.textSize} options={[['small', 'S'], ['medium', 'M'], ['large', 'L'], ['system', 'Auto']]} onChange={(v) => ui.setPref('textSize', v)} /></div>
         <Row label="Welcome tour"><button className={select} onClick={() => ui.setPref('tourSeen', false)}>Show again</button></Row>
       </Section>
 
+      <Section title="Trophies" fold><Trophies /></Section>
+
       <Section title="Editor">
+        <Row label="Panic cover" hint="Touch the screen with three fingers and a plain calculator covers your notes. Press and hold the display to come back"><input type="checkbox" aria-label="Panic cover" checked={ui.panic} onChange={(e) => ui.setPref('panic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Tag new notes with my location" hint="Asks your phone for permission. Stays on this device, shown in exports only if you agree"><input type="checkbox" aria-label="Tag new notes with my location" checked={ui.geoNew} onChange={(e) => ui.setPref('geoNew', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>

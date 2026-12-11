@@ -17,6 +17,7 @@ import { loadHandFonts } from '../../lib/fonts';
 import { wasRestored } from '../../lib/restored';
 import { setOpenFrom } from '../../lib/openFrom';
 import { TRASH_DAYS } from '../../db/queries';
+import { tagColor } from '../../lib/tagColor';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -206,7 +207,7 @@ export function NoteCard(p: Props) {
         )}
         {n.tags.length > 0 && !p.compact && (
           <div className="mt-2 flex flex-wrap gap-1">
-            {n.tags.map((t) => <span key={t} className="badge">#{t}</span>)}
+            {n.tags.map((t) => <span key={t} className="badge tag-dot" style={{ '--tag': tagColor(t) } as CSSProperties}>#{t}</span>)}
           </div>
         )}
         </>}

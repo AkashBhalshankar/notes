@@ -1,7 +1,7 @@
 ﻿import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LazyMotion, MotionConfig, domMax } from 'framer-motion';
-import { Archive, CalendarDays, Compass, PanelsTopLeft, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
+import { Archive, History, CalendarDays, Compass, PanelsTopLeft, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
 import { FabMenu } from './FabMenu';
@@ -22,6 +22,7 @@ import { useTimer, loadTimerPrefs } from '../features/study/timer';
 import { AreasScreen } from './AreasScreen';
 const EventsScreen = lazy(() => import('../features/events/EventsScreen').then((m) => ({ default: m.EventsScreen })));
 const StudyScreen = lazy(() => import('../features/study/StudyScreen').then((m) => ({ default: m.StudyScreen })));
+const TimelineScreen = lazy(() => import('../features/board/TimelineScreen'));
 const WhiteboardScreen = lazy(() => import('../features/board/WhiteboardScreen').then((m) => ({ default: m.WhiteboardScreen })));
 const CalendarScreen = lazy(() => import('../features/calendar/CalendarScreen').then((m) => ({ default: m.CalendarScreen })));
 const MoneyScreen = lazy(() => import('../features/money/MoneyScreen').then((m) => ({ default: m.MoneyScreen })));
@@ -40,6 +41,7 @@ import { AlertHost } from '../components/Alert';
 import { SidebarFolders } from './SidebarFolders';
 import { blip, primeAudio } from '../lib/sound';
 import { Motion } from './Motion';
+import { PanicCover } from './PanicCover';
 import { TabBadge, TrashTabIcon, useShelfCounts } from './TabIcons';
 import { TodayScreen } from '../features/today/TodayScreen';
 const TemplatesScreen = lazy(() => import('../features/templates/TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })));
@@ -47,7 +49,7 @@ import { Gallery } from '../features/templates/Gallery';
 import { startTemplate } from '../features/templates/create';
 import { useTemplateSync } from '../features/templates/store';
 
-const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/whiteboard', 'Whiteboard', PanelsTopLeft], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
+const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/whiteboard', 'Whiteboard', PanelsTopLeft], ['/timeline', 'Timeline', History], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
 const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
 
@@ -257,6 +259,7 @@ function Shell() {
         <Route path="/study" element={<StudyScreen />} />
         <Route path="/calendar" element={<CalendarScreen />} />
         <Route path="/whiteboard" element={<WhiteboardScreen />} />
+        <Route path="/timeline" element={<TimelineScreen />} />
         <Route path="/money" element={<MoneyScreen />} />
         <Route path="/jobs" element={<JobsScreen />} />
         <Route path="/work" element={<WorkScreen />} />
@@ -293,6 +296,7 @@ function Shell() {
       {planSheet && <DateSheet type="plan" onClose={() => setPlanSheet(false)} />}
       <Toast />
       <Motion />
+      <PanicCover />
       <AlertHost />
       {(pull > 4 || spin) && <div aria-hidden className="pull-dot" style={{ transform: `translate(-50%, ${spin ? 28 : pull - 18}px)`, opacity: spin ? 1 : Math.min(1, pull / 40) }}><RefreshCw size={18} className={spin ? 'animate-spin' : ''} style={spin ? undefined : { transform: `rotate(${pull * 4}deg)` }} /></div>}
       {tour.show && <Tour onClose={tour.close} />}
@@ -314,6 +318,7 @@ export default function App() {
   }, []);
   return ready ? <LazyMotion features={domMax} strict><MotionConfig reducedMotion={reduceMotionPref ? 'always' : 'user'}><BrowserRouter><Shell /></BrowserRouter></MotionConfig></LazyMotion> : null;
 }
+
 
 
 

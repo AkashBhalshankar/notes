@@ -192,3 +192,15 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - Archive: notes slide in from alternating sides, grouped under month tabs ("Archived in December 2026") with counts. Archiving folds the note into the tab, with a lid sound. The empty shelf has sleeping z's.
 - Tab bar: the Trash icon fills with paper as notes pile up and its lid tilts open. Archive and Trash show a count badge that rolls to the new number.
 - Select mode ticks pop on and selected notes lift. Several notes archived, deleted or restored together move in a short wave. The Undo button has a spinning rewind arrow.
+
+## Fun and personality
+- Today has a buddy: a small sticky note with a face. It sleeps late at night, looks sad if your streak broke, and cheers when your tasks are clear. Tap it for a new line.
+- Levels and XP: points come from your notes, ticked tasks, streak, pins, decorated notes and links. A bar shows progress to the next level, with a level-up celebration. Nothing extra is stored.
+- 12 badges (First note, Week warrior, Night owl, Connector and more). Trophies shelf is in Settings.
+- Quote of the day card flips in each morning. One-tap Journal, Gratitude and Weekly review notes, and a Surprise me button that opens a random old note.
+- Slash menu now has emoji: type / then smile, fire, idea, rocket and so on.
+- Tags get their own steady colour dot.
+- Timeline screen (Areas and the sidebar): every note along a date line.
+- Sound style in Settings: Paper, Soft or Retro arcade.
+- Panic cover (Settings, off by default): three fingers on the screen, or Shift+Esc, shows a working calculator over the app. Press and hold the number display to come back.
+- Not built, on purpose: photo scan to text and cloud backup (the spec rules out AI services and external requests), a floating quick-capture bubble and an app icon picker (need a native app).

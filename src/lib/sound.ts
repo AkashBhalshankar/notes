@@ -1,12 +1,15 @@
 ﻿let on = false;
 let ctx: AudioContext | undefined;
 export const setSounds = (v: boolean) => { on = v; };
+let pack: 'paper' | 'soft' | 'retro' = 'paper';
+export const setSoundPack = (p: 'paper' | 'soft' | 'retro') => { pack = p; };
 
 const quiet = () => !on || typeof AudioContext === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio = () => (ctx ??= new AudioContext());
 
 /** Short burst of filtered noise. Used for crunch and swish sounds. */
-function noise(c: AudioContext, start: number, dur: number, gain: number, freq: number, q = 1, sweepTo?: number) {
+function noise(c: AudioContext, start: number, dur: number, rawGain: number, freq: number, q = 1, sweepTo?: number) {
+  const gain = pack === 'soft' ? rawGain * 0.45 : rawGain;
   const len = Math.max(1, Math.floor(c.sampleRate * dur));
   const buf = c.createBuffer(1, len, c.sampleRate);
   const d = buf.getChannelData(0);
@@ -18,7 +21,9 @@ function noise(c: AudioContext, start: number, dur: number, gain: number, freq: 
   src.connect(f).connect(g).connect(c.destination); src.start(start); src.stop(start + dur + 0.02);
 }
 
-function tone(c: AudioContext, start: number, f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine') {
+function tone(c: AudioContext, start: number, f0: number, f1: number, dur: number, rawGain: number, kind?: OscillatorType) {
+  const type: OscillatorType = kind ?? (pack === 'retro' ? 'square' : pack === 'soft' ? 'triangle' : 'sine');
+  const gain = pack === 'retro' ? rawGain * 0.5 : pack === 'soft' ? rawGain * 0.8 : rawGain;
   const o = c.createOscillator(); const g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, start); o.frequency.exponentialRampToValueAtTime(f1, start + dur);
   g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(gain, start + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
@@ -61,4 +66,5 @@ export function primeAudio() {
   const go = () => { try { void audio().resume(); } catch { /* ignore */ } };
   addEventListener('pointerdown', go, { once: true, passive: true });
 }
+
 

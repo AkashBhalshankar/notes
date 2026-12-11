@@ -17,6 +17,8 @@ export const slashItems: SlashItem[] = [
   { title: 'Divider', hint: 'Horizontal line', run: (e) => e.chain().focus().setHorizontalRule().run() },
   { title: 'Date', hint: 'Insert today', run: (e) => e.chain().focus().insertContent(stamp({ dateStyle: 'medium' })).run() },
   { title: 'Time', hint: 'Insert now', run: (e) => e.chain().focus().insertContent(stamp({ timeStyle: 'short' })).run() },
+  ...([['smile', '😊'], ['laugh', '😂'], ['heart', '❤️'], ['fire', '🔥'], ['star', '⭐'], ['idea', '💡'], ['party', '🎉'], ['thumbs up', '👍'], ['think', '🤔'], ['sparkle', '✨'], ['check', '✅'], ['warning', '⚠️'], ['pin', '📌'], ['book', '📖'], ['rocket', '🚀'], ['sleep', '😴']] as const)
+    .map(([name, em]): SlashItem => ({ title: `Emoji ${name}`, hint: em, run: (e) => e.chain().focus().insertContent(em).run() })),
 ];
 
 export interface SlashState { items: SlashItem[]; index: number; rect: DOMRect | null; pick: (i: SlashItem) => void }
