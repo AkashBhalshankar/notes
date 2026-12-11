@@ -6,7 +6,7 @@ export function sanitizeHtml(html: string): string {
       'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3', 'ul', 'ol', 'li',
       'blockquote', 'hr', 'a', 'label', 'input', 'div', 'span', 'code', 'pre', 's', 'mark',
     ],
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'type', 'checked', 'data-type', 'data-checked', 'data-hl'],
+    ALLOWED_ATTR: ['href', 'target', 'rel', 'type', 'checked', 'data-type', 'data-checked', 'data-hl', 'data-note-id'],
   });
 }
 

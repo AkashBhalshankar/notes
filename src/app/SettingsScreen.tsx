@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Folder, HardDrive, Palette, PenLine, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Download, Folder, HardDrive, Palette, PenLine, SlidersHorizontal, Trash2, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
@@ -25,14 +25,24 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 const ICONS: Record<string, LucideIcon> = { Install: Download, Appearance: Palette, Editor: PenLine, Notebooks: Folder, Backup: HardDrive };
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => {
+/** A settings group. With `fold` it starts closed, so long editors do not bury the rest. */
+const Section = ({ title, children, fold }: { title: string; children: React.ReactNode; fold?: boolean }) => {
   const Icon = ICONS[title] ?? SlidersHorizontal;
+  const [open, setOpen] = useState(!fold);
+  const head = (
+    <>
+      <span className="grid h-7 w-7 place-items-center rounded-lg text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><Icon size={16} aria-hidden /></span>{title}
+      {fold && <ChevronDown size={16} className={`ml-auto text-muted transition-transform ${open ? '' : '-rotate-90'}`} aria-hidden />}
+    </>
+  );
   return (
-    <section className="mb-5">
-      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
-        <span className="grid h-7 w-7 place-items-center rounded-lg text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><Icon size={16} aria-hidden /></span>{title}
+    <section className="mb-4">
+      <h2 className="mb-2 text-sm font-semibold text-ink">
+        {fold
+          ? <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="press flex w-full items-center gap-2 text-left">{head}</button>
+          : <span className="flex items-center gap-2">{head}</span>}
       </h2>
-      <div className="soft-card px-4">{children}</div>
+      {open && <div className="soft-card px-4">{children}</div>}
     </section>
   );
 };
@@ -151,7 +161,7 @@ export function SettingsScreen() {
         <p className="pb-3 text-xs text-muted">Restore merges with your current notes. Nothing is duplicated, and newer edits win.</p>
       </Section>
 
-      <Section title="Notebooks">
+      <Section title="Notebooks" fold>
         <ul className="space-y-2 py-3">
           {notebooks.map((nb, i) => (
             <li key={nb.id} className="flex items-center gap-1">
@@ -170,7 +180,7 @@ export function SettingsScreen() {
       </Section>
 
       {post && (
-        <Section title="LinkedIn post templates">
+        <Section title="LinkedIn post templates" fold>
           <p className="pt-3 text-xs text-muted">Placeholders: {PLACEHOLDERS.join(' ')}. A line is dropped when its section is switched off or empty.</p>
           <ul className="space-y-4 py-3">
             {post.styles.map((s) => (
@@ -201,7 +211,7 @@ export function SettingsScreen() {
         <Link to="/templates" className="flex items-center justify-between py-3">Create and edit templates<span aria-hidden>›</span></Link>
       </Section>
 
-      <Section title="Expense and shopping categories">
+      <Section title="Expense and shopping categories" fold>
         <p className="pt-3 text-xs text-muted">Quick-add and the Expense template pick a category when a keyword matches. Keywords are separated by commas.</p>
         <ul className="space-y-3 py-3">
           {cats.map((c) => (

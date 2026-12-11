@@ -206,7 +206,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 export interface DropOption { key: string; label: string; className?: string; preview?: ReactNode }
 
 /** Pill that opens an animated list. Replaces the plain browser select so each choice can show a preview. */
-export function DropPill({ label, value, options, onChange, icon }: { label: string; value: string; options: DropOption[]; onChange: (key: string) => void; icon?: ReactNode }) {
+export function DropPill({ label, value, options, onChange, icon, iconOnly }: { label: string; value: string; options: DropOption[]; onChange: (key: string) => void; icon?: ReactNode; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const root = useRef<HTMLDivElement>(null);
@@ -222,9 +222,10 @@ export function DropPill({ label, value, options, onChange, icon }: { label: str
   return (
     <div ref={root} className="relative shrink-0">
       <button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={toggle}
-        className={`press flex items-center gap-1 rounded-full border bg-card px-2.5 py-1.5 text-sm font-medium transition-colors hover:border-accent ${open ? 'border-accent' : 'border-line'}`}>
-        {icon}<span className={`max-w-[5.5rem] truncate ${cur?.className ?? ''}`}>{cur?.label}</span>
-        <ChevronDown size={14} aria-hidden className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        title={iconOnly ? `${label}: ${cur?.label}` : undefined}
+        className={`press flex items-center gap-1 rounded-full border bg-card text-sm font-medium transition-colors hover:border-accent ${iconOnly ? 'h-9 w-9 justify-center' : 'px-2.5 py-1.5'} ${open ? 'border-accent' : 'border-line'}`}>
+        {icon}{!iconOnly && <span className={`max-w-[5.5rem] truncate ${cur?.className ?? ''}`}>{cur?.label}</span>}
+        {!iconOnly && <ChevronDown size={14} aria-hidden className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />}
       </button>
       {open && (
         <div role="listbox" aria-label={label} style={{ top: pos.top, left: pos.left }} className={`pop fixed z-[90] w-max min-w-[11rem] max-h-[50dvh] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-xl`}>

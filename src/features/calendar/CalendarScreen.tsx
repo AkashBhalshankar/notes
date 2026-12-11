@@ -8,10 +8,11 @@ import { getTemplate, useTemplates } from '../templates/store';
 import { KIND_LABEL, dayKey, eventsByDay, type CalKind } from './calendar';
 import { countdownText, datesByDay, daysUntil, turning } from './dates';
 import { DateSheet } from './DateSheet';
+import { MoodCalendar } from './MoodCalendar';
 import { buildIcs } from './ics';
 import { holidaysByDay } from './holidays';
 import { download } from '../backup/backup';
-import { Chip } from '../../components/ui';
+import { Chip, DropPill } from '../../components/ui';
 import type { DateItem } from '../../db/types';
 
 const DOT: Record<CalKind | 'plan' | 'holiday', string> = {
@@ -37,7 +38,7 @@ export function CalendarScreen() {
   const events = useMemo(() => eventsByDay(notes ?? [], getTemplate, days[0], days[days.length - 1]), [notes, days, user]);
   const dates = useLiveQuery(() => db.dates.toArray(), []);
   const [filter, setFilter] = useState<Filter>('all');
-  const [tab, setTab] = useState<'month' | 'people'>('month');
+  const [tab, setTab] = useState<'month' | 'people' | 'moods'>('month');
   const [sheet, setSheet] = useState<{ item?: DateItem; type?: DateItem['type'] } | null>(null);
   const shown = useMemo(() => (dates ?? []).filter((d) => filter === 'all' || (filter === 'birthdays' ? d.type === 'birthday' : filter === 'plans' ? d.type === 'plan' : false)), [dates, filter]);
   const dated = useMemo(() => datesByDay(shown, days[0], days[days.length - 1]), [shown, days]);
@@ -63,10 +64,19 @@ export function CalendarScreen() {
       <div className="mb-3 flex gap-2 overflow-x-auto" role="tablist" aria-label="Calendar view">
         <Chip active={tab === 'month'} onClick={() => setTab('month')}>Month</Chip>
         <Chip active={tab === 'people'} onClick={() => setTab('people')}>People</Chip>
-        {tab === 'month' && <span className="mx-1 w-px self-stretch bg-line" aria-hidden />}
-        {tab === 'month' && FILTERS.map(([k, l]) => <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>{l}</Chip>)}
+        <Chip active={tab === 'moods'} onClick={() => setTab('moods')}>Moods</Chip>
+        {tab === 'month' && <DropPill label="Show" value={filter} onChange={(k) => setFilter(k as Filter)} options={FILTERS.map(([k, l]) => ({ key: k, label: l }))} />}
       </div>
-      {tab === 'people' ? (
+      {tab === 'moods' ? (
+        <>
+          <div className="mb-2 flex items-center justify-between">
+            <button aria-label="Previous month" className="tap" onClick={() => go(addMonths(month, -1))}><ChevronLeft size={20} strokeWidth={1.5} aria-hidden /></button>
+            <span className="font-semibold">{format(month, 'MMMM yyyy')}</span>
+            <button aria-label="Next month" className="tap" onClick={() => go(addMonths(month, 1))}><ChevronRight size={20} strokeWidth={1.5} aria-hidden /></button>
+          </div>
+          <MoodCalendar month={month} />
+        </>
+      ) : tab === 'people' ? (
         people.length === 0 ? <p className="text-sm text-muted">No birthdays yet. Add one and it will show on Today a week before.</p> : (
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
             {people.map(({ d, days: n }) => (

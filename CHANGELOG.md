@@ -122,3 +122,26 @@ Health: habit tracker with streaks and weekly summary (also on Today), workout l
 - "Add to phone calendar" saves an .ics file for one item, and the Calendar has "Export all to phone calendar". Birthdays repeat yearly in it, with the 9 am alerts.
 - Today has a 7-day strip. Calendar shows a month summary and underlines busy days (4 or more items).
 - Settings: optional fixed-date Indian holidays on the calendar, off by default. Moon-based festivals are not included.
+
+## Stand-out notes
+- Fonts: Neat print, Messy script and Marker pen (bundled Patrick Hand, Caveat, Permanent Marker, loaded only when a note uses one).
+- Tape patterns (polka dots, stripes, checks, diamonds), doodle frames (dashed, frame, squiggle, corners), paper textures (crumpled, torn edge, graph).
+- Stamps (DONE, URGENT, IDEA) that thud onto the card, a mood per note, cover gradients or the first photo, and a back side you flip by tapping the curl on the card.
+- Sticker packs: Vibes, Study, Food, Travel, Memes.
+- Note links: type [[ or tap "Link note". The linked note lists "Linked from".
+- Whiteboard (Areas and sidebar): drag notes anywhere, red string joins linked notes. Moving a note does not change its edited time.
+- Calendar has a Moods tab: a month of moods from the Today vibe check and note moods. Streak milestones (7, 14, 30, 50, 100) fire confetti once.
+
+## Simpler editor and sheets
+- Editor options are one row of round icon buttons (colour, font, paper, notebook, link, place, decorate). Place and location moved into their own small panel.
+- Decorate is a row of icon tabs and shows one section at a time.
+- Calendar: the Birthdays/Plans/Notes filter is one dropdown. The birthday and plan sheet keeps gifts, checklist, notes and wish collapsed, and its actions are icon buttons.
+
+## Cleaner screens
+- Areas is a two-column grid of icon tiles (the hint shows on hover).
+- Today: the daily prompt moved into the Main quest sticky, and Vibe check is one short row.
+- Settings: Notebooks, LinkedIn post templates and Expense and shopping categories start folded.
+
+## Sticky header
+- The A1Notes logo and the icon menu stay pinned at the top of every screen while you scroll. The bar is nearly solid, so content no longer shows through. Tapping the logo goes to Notes.
+- On Notes, the search and filter row sticks under the top bar instead of covering it.

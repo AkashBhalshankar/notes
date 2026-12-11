@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { nanoid } from 'nanoid';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarPlus, Copy, Gift, Image as ImageIcon, Pin, PinOff, Share2, Trash2 } from 'lucide-react';
+import { CalendarPlus, ChevronDown, Copy, Image as ImageIcon, Pin, PinOff, Share2, Trash2 } from 'lucide-react';
 import { db } from '../../db/db';
 import type { DateItem } from '../../db/types';
 import { Chip, Modal, Segmented } from '../../components/ui';
@@ -18,6 +18,18 @@ import { shareBirthdayCard } from './card';
 const RELATIONS = ['Family', 'Friend', 'Work', 'Other'];
 const REPEATS: [NonNullable<DateItem['repeat']>, string][] = [['none', 'Does not repeat'], ['weekly', 'Every week'], ['monthly', 'Every month'], ['yearly', 'Every year']];
 const field = 'w-full rounded-lg border border-line bg-paper px-3 py-2';
+/** A collapsed section, so the sheet stays short. */
+function More({ title, hint, children, open }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="group rounded-xl border border-line">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-semibold">
+        <span>{title}{hint ? <span className="ml-2 text-xs font-normal text-muted">{hint}</span> : null}</span>
+        <ChevronDown size={16} className="text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-3 px-3 pb-3">{children}</div>
+    </details>
+  );
+}
 const smallBtn = 'flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-line py-2';
 
 /** Plain text of a plan or birthday, for sharing. */
@@ -91,8 +103,8 @@ export function DateSheet({ item, day, type: initialType, onClose }: { item?: Da
         </label>
 
         {bday && (
-          <div>
-            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted"><Gift size={14} aria-hidden /> Gift ideas</p>
+          <More title="Gift ideas" hint={(d.gifts ?? []).length ? String(d.gifts!.length) : undefined}>
+            <div>
             <ul>
               {(d.gifts ?? []).map((g) => (
                 <li key={g.id} className="flex items-center gap-2 py-1">
@@ -107,12 +119,13 @@ export function DateSheet({ item, day, type: initialType, onClose }: { item?: Da
               <button className="rounded-lg border border-line px-3" onClick={addGift}>Add</button>
             </div>
             {given.length > 0 && <p className="mt-1 text-xs text-muted">Already given: {given.map((g) => `${g.text} (${g.year})`).join(', ')}. Pick something new.</p>}
-          </div>
+            </div>
+          </More>
         )}
 
         {!bday && (
-          <div>
-            <p className="mb-1 text-xs font-semibold text-muted">Checklist{(d.checklist ?? []).length ? ` · ${d.checklist!.filter((c) => c.done).length} of ${d.checklist!.length}` : ''}</p>
+          <More title="Checklist" hint={(d.checklist ?? []).length ? `${d.checklist!.filter((c) => c.done).length} of ${d.checklist!.length}` : undefined}>
+            <div>
             <ul>
               {(d.checklist ?? []).map((c) => (
                 <li key={c.id} className="flex items-center gap-2 py-1">
@@ -126,9 +139,11 @@ export function DateSheet({ item, day, type: initialType, onClose }: { item?: Da
               <input aria-label="New checklist item" placeholder="Pack, book, buy…" value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTask()} className={field} />
               <button className="rounded-lg border border-line px-3" onClick={addTask}>Add</button>
             </div>
-          </div>
+            </div>
+          </More>
         )}
 
+        <More title="Notes and linked note">
         <textarea aria-label="Notes" rows={2} placeholder={bday ? 'Likes, allergies, what they gave you' : 'Notes'} value={d.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} className={field} />
 
         <label className="flex items-center justify-between gap-3">Linked note
@@ -139,9 +154,11 @@ export function DateSheet({ item, day, type: initialType, onClose }: { item?: Da
         </label>
         {linked && <button className={smallBtn} onClick={() => { onClose(); openEditor(linked.id); }}>Open “{(linked.title || linked.text.slice(0, 24) || 'note')}”</button>}
 
+        </More>
+
         {bday && valid && (
-          <div className="rounded-xl border border-line p-3">
-            <p className="mb-2 text-xs font-semibold text-muted">Birthday wish</p>
+          <More title="Birthday wish">
+            <div>
             <div className="mb-2 flex gap-2" role="group" aria-label="Tone">{TONES.map(([k, l]) => <Chip key={k} active={tone === k} onClick={() => setTone(k)}>{l}</Chip>)}</div>
             <p className="hand-text mb-2 text-base leading-snug">{message}</p>
             <div className="flex gap-2">
@@ -149,21 +166,19 @@ export function DateSheet({ item, day, type: initialType, onClose }: { item?: Da
               <button className={smallBtn} onClick={async () => { const r = await shareNote('Birthday wish', message); if (r === 'copied') showToast('Wish copied'); }}><Share2 size={14} aria-hidden />Share</button>
               <button className={smallBtn} onClick={async () => showToast((await shareBirthdayCard(d.title, age ? `turns ${age}` : '', message)) === 'shared' ? 'Card shared' : 'Card saved')}><ImageIcon size={14} aria-hidden />Card</button>
             </div>
-          </div>
+            </div>
+          </More>
         )}
 
-        <button className="flex w-full items-center justify-center gap-2 rounded-lg border border-line py-2" onClick={() => set({ pinned: !d.pinned })} aria-pressed={!!d.pinned}>
-          {d.pinned ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />}{d.pinned ? 'Remove countdown sticky' : 'Pin countdown sticky to the wall'}
-        </button>
-        {valid && (
-          <div className="flex gap-2">
-            <button className={smallBtn} onClick={async () => { const r = await shareNote(d.title, dateText(d) + (d.checklist?.length ? '\n' + d.checklist.map((c) => `${c.done ? '☑' : '☐'} ${c.text}`).join('\n') : '')); if (r === 'copied') showToast('Copied'); }}><Share2 size={14} aria-hidden />Share</button>
-            <button className={smallBtn} onClick={() => { download(`${d.title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 40)}.ics`, buildIcs([d]), 'text/calendar;charset=utf-8'); showToast('Calendar file saved'); }}><CalendarPlus size={14} aria-hidden />Add to phone calendar</button>
-          </div>
-        )}
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <button disabled={!valid} className="flex-1 rounded-lg bg-accent py-2.5 text-onaccent disabled:opacity-40" onClick={() => void save()}>Save</button>
-          {item && <button aria-label="Delete" className="rounded-lg border border-line px-4" onClick={() => void remove()}><Trash2 size={16} aria-hidden /></button>}
+          <button type="button" aria-label={d.pinned ? 'Remove countdown sticky' : 'Pin countdown sticky to the wall'} title="Countdown sticky" aria-pressed={!!d.pinned} onClick={() => set({ pinned: !d.pinned })}
+            className={`press grid h-10 w-10 place-items-center rounded-lg border ${d.pinned ? 'border-accent text-accent' : 'border-line'}`}>{d.pinned ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />}</button>
+          {valid && <>
+            <button type="button" aria-label="Share" title="Share" className="press grid h-10 w-10 place-items-center rounded-lg border border-line" onClick={async () => { const r = await shareNote(d.title, dateText(d) + (d.checklist?.length ? '\n' + d.checklist.map((c) => `${c.done ? '☑' : '☐'} ${c.text}`).join('\n') : '')); if (r === 'copied') showToast('Copied'); }}><Share2 size={16} aria-hidden /></button>
+            <button type="button" aria-label="Add to phone calendar" title="Add to phone calendar" className="press grid h-10 w-10 place-items-center rounded-lg border border-line" onClick={() => { download(`${d.title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 40)}.ics`, buildIcs([d]), 'text/calendar;charset=utf-8'); showToast('Calendar file saved'); }}><CalendarPlus size={16} aria-hidden /></button>
+          </>}
+          {item && <button aria-label="Delete" title="Delete" className="press grid h-10 w-10 place-items-center rounded-lg border border-line" onClick={() => void remove()}><Trash2 size={16} aria-hidden /></button>}
         </div>
         {item && <p className="text-xs text-muted">Added {format(d.createdAt, 'd MMM yyyy')}</p>}
       </div>

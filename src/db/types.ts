@@ -1,5 +1,5 @@
-export type PaperStyle = 'plain' | 'ruled' | 'grid' | 'dotted';
-export type FontKey = 'sans' | 'serif' | 'hand' | 'mono' | 'round';
+export type PaperStyle = 'plain' | 'ruled' | 'grid' | 'dotted' | 'crumple' | 'torn';
+export type FontKey = 'sans' | 'serif' | 'hand' | 'mono' | 'round' | 'neat' | 'messy' | 'marker';
 export type NoteKind =
   | 'text' | 'checklist' | 'event' | 'study' | 'formula' | 'exam' | 'jobapp'
   | 'meeting' | 'standup' | 'expense' | 'bill' | 'habit' | 'workout'
@@ -22,6 +22,12 @@ export interface Note {
   customColor?: string; // any #rrggbb the user picked; wins over `color`
   stickers?: string[]; // up to 3 emoji stickers shown on the card
   tape?: number; // washi tape colour index; 0 or missing is clear tape
+  frame?: 'dashed' | 'frame' | 'squiggle' | 'corners'; // doodle border on the card
+  stamp?: 'done' | 'urgent' | 'idea'; // ink stamp pressed on the card
+  mood?: number; // 0 tired .. 4 unreal
+  cover?: string; // 'g0'..'g4' gradient, or 'photo' for the first photo
+  back?: string; // text on the back of the note (tap the curl on the card to flip)
+  pos?: { x: number; y: number }; // place on the whiteboard
   place?: string; // typed place, shown in exports
   geo?: { lat: number; lon: number }; // coordinates, only when the user allowed it
   font: FontKey;

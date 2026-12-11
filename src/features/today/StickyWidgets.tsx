@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { burst } from '../../lib/burst';
 import { format } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
@@ -23,6 +24,12 @@ export function StickyWidgets({ left, notes, now }: { left: number; notes: Note[
   const key = `mood:${format(now, 'yyyy-MM-dd')}`;
   const mood = useLiveQuery(async () => (await db.settings.get(key))?.value as number | undefined, [key]);
   const streak = useMemo(() => streakDays(notes.map((n) => n.updatedAt), now), [notes, now]);
+  // Confetti once for each streak milestone.
+  useEffect(() => {
+    if (![7, 14, 30, 50, 100].includes(streak)) return;
+    const k = `confetti:streak:${streak}`;
+    void db.settings.get(k).then((v) => { if (!v) { void db.settings.put({ key: k, value: true }); burst(window.innerWidth / 2, window.innerHeight * 0.4); } });
+  }, [streak]);
   const quest = useMemo(() => mainQuest(notes, now), [notes, now]);
   const recap = useMemo(() => weeklyRecap(notes, now), [notes, now]);
   return (
@@ -36,10 +43,7 @@ export function StickyWidgets({ left, notes, now }: { left: number; notes: Note[
       <div className="sticky-quest relative px-4 pb-3 pt-5">
         <p className="text-[11px] font-bold opacity-70">MAIN QUEST</p>
         <p className="hand-text text-lg font-semibold leading-snug">{quest ?? 'nothing urgent. enjoy it'}</p>
-      </div>
-      <div className="soft-card p-3">
-        <p className="text-[11px] font-bold text-muted">TODAY I WANT TO NOTE</p>
-        <p className="hand-text mt-1 text-base">{dailyPrompt(now)}…</p>
+        <p className="hand-text mt-1 text-sm opacity-75">{dailyPrompt(now)}…</p>
       </div>
       {now.getDay() === 0 && (
         <div className="sticky-quest sticky-recap relative px-4 pb-3 pt-5" aria-label="Weekly recap">
@@ -47,15 +51,14 @@ export function StickyWidgets({ left, notes, now }: { left: number; notes: Note[
           <p className="hand-text text-lg font-semibold leading-snug">{recap.written} {recap.written === 1 ? 'note' : 'notes'} written · {recap.ticked} {recap.ticked === 1 ? 'task' : 'tasks'} ticked · {streak} day streak</p>
         </div>
       )}
-      <div className="soft-card p-3">
-        <p className="text-[11px] font-bold text-muted">VIBE CHECK</p>
-        <div className="mt-1.5 flex items-center justify-between" role="radiogroup" aria-label="Mood">
+      <div className="soft-card flex items-center justify-between gap-2 px-3 py-2">
+        <p className="text-[11px] font-bold text-muted">VIBE<br />CHECK</p>
+        <div className="flex items-center gap-1" role="radiogroup" aria-label="Mood">
           {MOODS.map(([e, label], i) => (
-            <button key={label} role="radio" aria-checked={mood === i} aria-label={label} onClick={() => void db.settings.put({ key, value: i })}
-              className={`mood-btn grid h-11 w-11 place-items-center rounded-full text-2xl ${mood === i ? 'is-on' : ''}`}>{e}</button>
+            <button key={label} role="radio" aria-checked={mood === i} aria-label={label} title={mood === i ? LINES[i] : label} onClick={() => void db.settings.put({ key, value: i })}
+              className={`mood-btn grid h-10 w-10 place-items-center rounded-full text-xl ${mood === i ? 'is-on' : ''}`}>{e}</button>
           ))}
         </div>
-        {mood !== undefined && <p className="hand-text mt-1.5 text-xs">{LINES[mood]}</p>}
       </div>
     </div>
   );

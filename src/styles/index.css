@@ -31,6 +31,9 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .f-serif { font-family: Georgia, 'Noto Sans Devanagari', 'Noto Sans Telugu', serif; }
 .f-hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Noto Sans Devanagari', 'Noto Sans Telugu', cursive; }
 .f-mono { font-family: ui-monospace, 'Noto Sans Devanagari', 'Noto Sans Telugu', monospace; }
+.f-neat { font-family: 'Patrick Hand', 'Segoe Print', cursive; font-size: 1.08em; }
+.f-messy { font-family: 'Caveat', 'Ink Free', 'Segoe Script', cursive; font-weight: 600; font-size: 1.28em; }
+.f-marker { font-family: 'Permanent Marker', 'Marker Felt', 'Comic Sans MS', sans-serif; letter-spacing: 0.01em; }
 .f-round { font-family: ui-rounded, Nunito, 'Trebuchet MS', 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; }
 
 .paper-plain { background: var(--paper); }
@@ -303,7 +306,6 @@ header input[placeholder='Title']:focus, header input:focus { text-shadow: 0 0 1
 
 /* iOS polish: titles, rows, selects, focus */
 :is(:root[data-look='ios'], :root[data-look='sticky']) .title-icon { display: none; }
-:is(:root[data-look='ios'], :root[data-look='sticky']):has(main h1) .app-title { display: none; }
 :is(:root[data-look='ios'], :root[data-look='sticky']) .row + .row { border-top: 0.5px solid var(--line); }
 :is(:root[data-look='ios'], :root[data-look='sticky']) .soft-card > .row:not(:last-child) { border-bottom: 0.5px solid var(--line); }
 :is(:root[data-look='ios'], :root[data-look='sticky']) select { appearance: none; -webkit-appearance: none; border: 0 !important; background-color: transparent !important; color: var(--accent); font-weight: 500; padding-right: 1.1rem !important; text-align: right;
@@ -400,7 +402,7 @@ input.outline-none:focus-visible, select.outline-none:focus-visible, textarea.ou
 :root[data-look='sticky'] .tint, :root[data-look='sticky'] .tint-dash { border-radius: 9999px; }
 :root[data-look='sticky'] .badge { border-radius: 9999px; }
 :root[data-look='sticky'] input.switch:checked { background: #34c759; }
-:root[data-look='sticky'] .hdr-scrolled { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+:root[data-look='sticky'] .hdr-scrolled { background: color-mix(in srgb, var(--bg) 94%, transparent); box-shadow: 0 1px 0 var(--line), 0 6px 12px -8px rgba(120, 90, 10, 0.35); }
 :root[data-look='sticky'] [role='menu'] { background: color-mix(in srgb, var(--card) 92%, transparent); }
 :root[data-look='sticky'] .editor-head { box-shadow: 0 1px 0 var(--line); }
 
@@ -474,3 +476,34 @@ mark[data-hl='pink'] { background: #ffb3dc; color: inherit; border-radius: 3px; 
 :root[data-look='sticky'] .pin-note::before { content: ''; position: absolute; top: -8px; left: 50%; width: 80px; height: 15px; translate: -50% 0; background: repeating-linear-gradient(45deg, rgba(255, 140, 205, 0.85) 0 6px, rgba(255, 255, 255, 0.7) 6px 12px); box-shadow: 0 1px 3px rgba(22, 51, 90, 0.25); }
 
 :root[data-look='sticky'] .ios-only { display: none; }
+
+/* Stand-out extras: textures, doodle frames, stamps, mood, covers, flip, note links, whiteboard */
+.paper-crumple { background: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.55), transparent 30%), radial-gradient(circle at 80% 70%, rgba(160, 120, 0, 0.14), transparent 35%), linear-gradient(115deg, transparent 40%, rgba(160, 120, 0, 0.1) 41%, transparent 43%), #fff6bf; color: #2b2616; }
+.paper-torn { background: #fff6bf; color: #2b2616; box-shadow: inset 0 14px 0 -10px rgba(160, 120, 0, 0.18); }
+:root[data-theme='dark'] .paper-crumple, :root[data-theme='dark'] .paper-torn { background: #3b3619; color: #f6efc9; }
+:root[data-look='sticky'] .paper-fx { position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; }
+:root[data-look='sticky'] article[data-paper='crumple'] .paper-fx { background: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.5), transparent 30%), radial-gradient(circle at 80% 70%, rgba(160, 120, 0, 0.18), transparent 35%), linear-gradient(115deg, transparent 40%, rgba(160, 120, 0, 0.14) 41%, transparent 43%); }
+:root[data-look='sticky'] article[data-paper='grid'] .paper-fx { background: linear-gradient(rgba(59, 110, 190, 0.3) 1px, transparent 1px) 0 0 / 20px 20px, linear-gradient(90deg, rgba(59, 110, 190, 0.3) 1px, transparent 1px) 0 0 / 20px 20px; }
+:root[data-look='sticky'] article[data-paper='dotted'] .paper-fx { background: radial-gradient(rgba(59, 110, 190, 0.4) 1.2px, transparent 1.3px) 0 0 / 18px 18px; }
+:root[data-look='sticky'] article[data-paper='torn'] { box-shadow: none; filter: drop-shadow(0 8px 6px rgba(120, 90, 10, 0.3)); clip-path: polygon(-10px -24px, calc(100% + 10px) -24px, calc(100% + 10px) 94%, 94% 97%, 88% 93%, 80% 98%, 72% 94%, 64% 98%, 56% 93%, 48% 97%, 40% 94%, 32% 98%, 24% 93%, 16% 97%, 8% 94%, -10px 98%); }
+:root[data-look='sticky'] article[data-frame='dashed'] { outline: 3px dashed var(--ink); outline-offset: -7px; }
+:root[data-look='sticky'] article[data-frame='frame'] { outline: 3px solid var(--ink); outline-offset: -9px; border-radius: 6px; }
+.frame-squig { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, #ff6fb5 0 8px, transparent 8px 16px); pointer-events: none; }
+.frame-corner { position: absolute; font-size: 18px; pointer-events: none; }
+.ink-stamp { position: absolute; right: 10px; bottom: 24px; rotate: -14deg; border: 3px solid; border-radius: 6px; padding: 0 8px; font: 900 18px/1.25 system-ui, sans-serif; letter-spacing: 0.08em; opacity: 0.85; mix-blend-mode: multiply; pointer-events: none; }
+.ink-stamp.done { color: #1f9d55; } .ink-stamp.urgent { color: #d62828; } .ink-stamp.idea { color: #2f6fed; }
+.ink-stamp.hit { animation: stamp-hit 0.38s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes stamp-hit { 0% { scale: 2.4; opacity: 0; } 60% { scale: 0.9; opacity: 1; } 100% { scale: 1; } }
+:root[data-look='sticky'] article[data-extra] { padding-bottom: 3.1rem; }
+.mood-dot { position: absolute; left: 10px; bottom: 28px; font-size: 16px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.18)); pointer-events: none; }
+.card-cover { height: 58px; margin: -1.25rem -0.75rem 0.6rem; border-radius: 3px 3px 0 0; background-size: cover; background-position: center; }
+.flip-btn { position: absolute; right: 30px; bottom: 0; width: 32px; height: 32px; display: grid; place-items: center; color: var(--muted); }
+.flip-in { animation: flip-in 0.45s var(--out); transform-origin: center; }
+@keyframes flip-in { from { transform: perspective(600px) rotateY(90deg); opacity: 0; } to { transform: perspective(600px) rotateY(0); opacity: 1; } }
+article[data-flipped] { background: #ffd0ea !important; }
+.editor a[data-note-id], a[data-note-id] { font-weight: 800; text-decoration: none; cursor: pointer; background: linear-gradient(transparent 62%, rgba(255, 111, 181, 0.55) 62%); color: inherit; }
+.wb { position: relative; background: rgba(255, 255, 255, 0.35); border-radius: 22px; border: 2px dashed rgba(22, 51, 90, 0.25); }
+.wb-note { position: absolute; width: 150px; min-height: 90px; padding: 18px 12px 12px; border-radius: 3px 3px 16px 3px; box-shadow: 0 8px 14px rgba(120, 90, 10, 0.3); cursor: grab; touch-action: none; font-family: var(--hand); font-size: 15px; line-height: 21px; user-select: none; }
+.wb-note.drag { cursor: grabbing; box-shadow: 0 20px 30px rgba(22, 51, 90, 0.35); z-index: 5; }
+.wb-note .pin { position: absolute; top: -6px; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a8a, #d62828); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35); translate: -50% 0; }
+@media (prefers-reduced-motion: reduce) { .ink-stamp.hit, .flip-in { animation: none; } }

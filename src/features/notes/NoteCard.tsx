@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { m, useReducedMotion } from 'framer-motion';
@@ -9,10 +9,11 @@ import { format } from 'date-fns';
 import { useAttachmentUrl } from '../media/useAttachmentUrl';
 import { getTemplate } from '../templates/store';
 import { formatINR } from '../../lib/format';
-import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, Square } from 'lucide-react';
+import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, RotateCw, Square } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { useDrag } from './dragDrop';
-import { TAPES } from './tape';
+import { COVERS, MOOD_EMOJI, TAPES } from './tape';
+import { loadHandFonts } from '../../lib/fonts';
 
 function Hl({ text, q }: { text: string; q: string }) {
   return <>{splitMatches(text, q).map((p, i) => (p.hit ? <mark key={i} className="hit">{p.s}</mark> : p.s))}</>;
@@ -41,6 +42,12 @@ export function NoteCard(p: Props) {
   const peekTimer = useRef<number>();
   const longPress = useRef<number>();
   const thumb = useAttachmentUrl(n.locked ? undefined : n.attachmentIds[0]);
+  const [flips, setFlips] = useState(0); // each tap on the curl flips once
+  const flipped = flips % 2 === 1;
+  useEffect(() => { if (n.font === 'neat' || n.font === 'messy' || n.font === 'marker') loadHandFonts(); }, [n.font]);
+  const coverStyle: CSSProperties | undefined = n.locked || !n.cover ? undefined
+    : n.cover === 'photo' ? (thumb ? { backgroundImage: `url(${thumb})` } : undefined)
+    : { background: COVERS[Number(n.cover.slice(1))] ?? COVERS[0] };
 
   const tilt = ((n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % 5 - 2) * 0.7;
   const fresh = Date.now() - n.createdAt < 2500;
@@ -106,7 +113,7 @@ export function NoteCard(p: Props) {
         style={{ ...noteTint(n), '--i': Math.min(p.index, 8), '--tilt': tilt, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
           isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held ? 'holding' : ''} ${fresh ? 'stick-in' : ''}`}
-        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id}
+        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined}
         onClick={() => (p.selecting ? p.onToggleSelect(n.id) : p.onOpen(n))}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}
@@ -117,10 +124,16 @@ export function NoteCard(p: Props) {
           <span aria-hidden className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border text-xs ${
             p.selected ? 'border-accent bg-accent text-onaccent' : 'border-line'}`}>{p.selected ? '✓' : ''}</span>
         )}
+        {(n.paper === 'crumple' || n.paper === 'grid' || n.paper === 'dotted') && <span aria-hidden className="paper-fx" />}
+        {n.frame === 'squiggle' && <span aria-hidden className="frame-squig" />}
+        {n.frame === 'corners' && <><span aria-hidden className="frame-corner" style={{ right: 8, top: 14 }}>⭐</span><span aria-hidden className="frame-corner" style={{ left: 8, bottom: 6 }}>💗</span></>}
+        {coverStyle && !p.compact && <div aria-hidden className="card-cover" style={coverStyle} />}
         {n.pinned && !p.selecting && <><Pin aria-label="Pinned" size={14} className="pin-icon absolute right-2.5 top-2.5 rotate-45 text-accent" /><span aria-hidden className="pushpin" /></>}
         {!!n.stickers?.length && <span aria-hidden className="stickers">{n.stickers.slice(0, 3).map((s, i) => <span key={s} style={{ rotate: `${(i - 1) * 9}deg` }}>{s}</span>)}</span>}
+        <div key={flips} className={flips ? 'flip-in' : undefined}>
+        {flipped && n.back ? <p className="whitespace-pre-line break-words text-base">{n.back}</p> : <>
         {tpl && !p.compact && <span className="badge mb-1.5">{tpl.name}</span>}
-        {thumb && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
+        {thumb && n.cover !== 'photo' && <img src={thumb} alt="" loading="lazy" className="mb-2 max-h-40 w-full rounded-lg object-cover" />}
         {n.title && <h3 className="mb-1 pr-5 text-base font-semibold leading-snug"><Hl text={n.title} q={p.query} /></h3>}
         {n.locked ? (
           <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />Locked note<span aria-hidden className="private-label">private</span></p>
@@ -152,6 +165,13 @@ export function NoteCard(p: Props) {
           <div className="mt-2 flex flex-wrap gap-1">
             {n.tags.map((t) => <span key={t} className="badge">#{t}</span>)}
           </div>
+        )}
+        </>}
+        </div>
+        {n.stamp && !p.compact && <span aria-hidden className={`ink-stamp ${n.stamp} ${fresh || Date.now() - n.updatedAt < 2500 ? 'hit' : ''}`}>{n.stamp.toUpperCase()}</span>}
+        {n.mood !== undefined && !p.compact && <span aria-hidden className="mood-dot">{MOOD_EMOJI[n.mood]}</span>}
+        {n.back && !p.compact && !p.selecting && (
+          <button type="button" aria-label={flipped ? 'Flip to front' : 'Flip note'} className="flip-btn" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setFlips((f) => f + 1); haptic(8); }}><RotateCw size={15} aria-hidden /></button>
         )}
         {!p.compact && <p className="stamp" aria-hidden>{format(n.updatedAt, 'EEE d MMM').toLowerCase()}</p>}
         {p.onMenu && !p.selecting && (

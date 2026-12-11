@@ -154,6 +154,7 @@ export function NotesScreen({ view }: { view: View }) {
 
   return (
     <div className={`pb-28 ${emptying ? 'emptying' : ''}`}>
+      <h1 className="sr-only">{view === 'archive' ? 'Archive' : view === 'trash' ? 'Trash' : 'Notes'}</h1>
       {selecting ? (
         <div className="sticky top-2 z-30 mx-2 mt-[env(safe-area-inset-top)] rise soft-card px-1.5 py-1 shadow-xl">
           <div className="flex items-center gap-0.5">
@@ -193,7 +194,7 @@ export function NotesScreen({ view }: { view: View }) {
           )}
         </div>
       ) : (
-        <div className="sticky top-0 z-30 space-y-2 bg-bg/95 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
+        <div className="sticky top-[calc(env(safe-area-inset-top)+3rem)] z-10 space-y-2 bg-bg px-3 pb-2 pt-1">
           <input
             id="search" type="search" aria-label="Search notes" placeholder="Find a note  ( / )" value={ui.query}
             onChange={(e) => ui.setQuery(e.target.value)}

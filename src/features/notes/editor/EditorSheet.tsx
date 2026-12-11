@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowLeft, Bell, MapPin, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, X, Plus, SlidersHorizontal, Trash2, Type } from 'lucide-react';
+import { Archive, ArrowLeft, Bell, Link2 as LinkIcon, MapPin, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, X, Plus, SlidersHorizontal, StickyNote, Trash2, Type } from 'lucide-react';
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import { Highlight } from './highlight';
 import { Decorate } from './Decorate';
+import { NoteLinkPicker } from './NoteLinkPicker';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { loadHandFonts } from '../../../lib/fonts';
 import Link from '@tiptap/extension-link';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
@@ -65,8 +68,8 @@ function ColorPicker({ value, custom, onChange, onCustom }: { value: number; cus
   return (
     <div className="relative shrink-0">
       <button aria-haspopup="true" aria-expanded={open} aria-label={`Note color: ${custom ? custom : COLOR_NAMES[value]}`} onClick={() => setOpen(!open)}
-        className="press flex items-center gap-1 rounded-full border border-line bg-card p-1.5 transition-colors hover:border-accent">
-        <span className="h-5 w-5 rounded-full ring-2 ring-accent" style={{ background: custom ?? COLORS[value] }} /><ChevronDown size={14} className="text-muted" aria-hidden />
+        className="press grid h-9 w-9 place-items-center rounded-full border border-line bg-card transition-colors hover:border-accent">
+        <span className="h-5 w-5 rounded-full ring-2 ring-accent" style={{ background: custom ?? COLORS[value] }} />
       </button>
       {open && (
         <div role="radiogroup" aria-label="Note color" className="pop absolute left-0 top-full z-50 mt-2 flex w-max max-w-[calc(100vw-1.5rem)] flex-wrap gap-2.5 rounded-2xl border border-line bg-card p-3 shadow-xl">
@@ -89,8 +92,8 @@ function ColorPicker({ value, custom, onChange, onCustom }: { value: number; cus
   );
 }
 
-const FONTS: [FontKey, string][] = [['sans', 'Clean'], ['serif', 'Serif'], ['hand', 'Handwriting'], ['mono', 'Typewriter'], ['round', 'Rounded']];
-const PAPERS: [PaperStyle, string][] = [['plain', 'Plain'], ['ruled', 'Ruled'], ['grid', 'Grid'], ['dotted', 'Dotted']];
+const FONTS: [FontKey, string][] = [['sans', 'Clean'], ['serif', 'Serif'], ['hand', 'Handwriting'], ['neat', 'Neat print'], ['messy', 'Messy script'], ['marker', 'Marker pen'], ['mono', 'Typewriter'], ['round', 'Rounded']];
+const PAPERS: [PaperStyle, string][] = [['plain', 'Plain'], ['ruled', 'Ruled'], ['grid', 'Graph'], ['dotted', 'Dotted'], ['crumple', 'Crumpled'], ['torn', 'Torn edge']];
 
 /** Wrapper loads the note, then mounts the editor once it exists. */
 export function EditorSheet({ id, onClose }: { id: string; onClose: () => void }) {
@@ -117,7 +120,7 @@ export function EditorSheet({ id, onClose }: { id: string; onClose: () => void }
     );
   }
   const initial = open ? { ...note, html: open.html, text: htmlToText(open.html), fields: { ...open.fields, _lock: open.meta } } : note;
-  return <Sheet initial={initial} lock={open ? { key: open.key, meta: open.meta } : undefined} onClose={onClose} />;
+  return <Sheet key={initial.id} initial={initial} lock={open ? { key: open.key, meta: open.meta } : undefined} onClose={onClose} />;
 }
 
 function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; onClose: () => void }) {
@@ -130,7 +133,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   // Draft lives in a ref so autosave never reads stale state.
   const draft = useRef<Note>(initial);
   const [ui, setUi] = useState({
-    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape, place: initial.place, geo: initial.geo,
+    title: initial.title, color: initial.color, customColor: initial.customColor, font: initial.font, paper: initial.paper, stickers: initial.stickers, tape: initial.tape, frame: initial.frame, stamp: initial.stamp, mood: initial.mood, cover: initial.cover, back: initial.back, place: initial.place, geo: initial.geo,
     tags: initial.tags, notebookId: initial.notebookId, pinned: initial.pinned, home: initial.home,
     attachmentIds: initial.attachmentIds, remindAt: initial.remindAt, repeat: initial.repeat, locked: initial.locked,
   });
@@ -175,6 +178,8 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const [focusMode, setFocusMode] = useState(false);
   const [extrasOpen, toggleExtras] = useOpen('editor-extras', false);
   const [optsOpen, toggleOpts] = useOpen('editor-options');
+  const [decoOpen, setDecoOpen] = useState(false);
+  const [placeOpen, setPlaceOpen] = useState(false);
   const [fmtOpen, toggleFmt] = useOpen('editor-format');
   const [words, setWords] = useState(wordCount(initial.text));
   const [menu, setMenu] = useState(false);
@@ -218,7 +223,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       if (!lk) await recordVersion(await db.notes.get(d.id)); // keep the state we are about to overwrite
       await updateNote(d.id, {
         title: d.title, html, text, items, fields, kind: d.kind, color: d.color, customColor: d.customColor, font: d.font,
-        stickers: d.stickers, tape: d.tape, place: d.place, geo: d.geo, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
+        stickers: d.stickers, tape: d.tape, frame: d.frame, stamp: d.stamp, mood: d.mood, cover: d.cover, back: d.back, place: d.place, geo: d.geo, paper: d.paper, tags: d.tags, notebookId: d.notebookId, pinned: d.pinned, home: d.home,
         locked: !!lk, attachmentIds: d.attachmentIds,
         // Only write reminder fields the user changed; the scheduler may have updated them meanwhile.
         ...(remDirty.current ? { remindAt: d.remindAt, repeat: d.repeat, remindFired: d.remindFired, spaced: d.spaced } : {}),
@@ -257,7 +262,11 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     StarterKit.configure({ heading: { levels: [1, 2] } }),
     Underline,
     Highlight,
-    Link.configure({ openOnClick: false, autolink: true }),
+    Link.extend({
+      addAttributes() {
+        return { ...this.parent?.(), noteId: { default: null, parseHTML: (el: HTMLElement) => el.getAttribute('data-note-id'), renderHTML: (a: { noteId?: string | null }) => (a.noteId ? { 'data-note-id': a.noteId } : {}) } };
+      },
+    }).configure({ openOnClick: false, autolink: true }),
     TaskList,
     TaskItem.configure({ nested: false }),
     Placeholder.configure({ placeholder: 'Start writing…  Type / for commands' }),
@@ -273,6 +282,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   ], []);
 
   const lastChecked = useRef(0);
+  const [linkAt, setLinkAt] = useState<{ pos: number; strip: number } | null>(null);
   const editor = useEditor({
     extensions,
     content: initial.html || '',
@@ -288,6 +298,8 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     onCreate: ({ editor: e }) => { lastChecked.current = countChecked(e.state.doc); },
     onUpdate: ({ editor: e }) => {
       setHint(null);
+      const at = e.state.selection.from;
+      if (at >= 2 && e.state.doc.textBetween(at - 2, at, '\n', '\0') === '[[') setLinkAt({ pos: at, strip: 2 });
       const checked = countChecked(e.state.doc);
       if (checked !== lastChecked.current) {
         const total = countTasks(e.state.doc);
@@ -311,6 +323,14 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   });
   const editorRef = useRef(editor);
   editorRef.current = editor;
+  useEffect(() => { if (ui.font === 'neat' || ui.font === 'messy' || ui.font === 'marker') loadHandFonts(); }, [ui.font]);
+  const backlinks = useLiveQuery(() => db.notes.filter((n) => !n.deletedAt && !n.locked && n.id !== initial.id && n.html.includes(`data-note-id="${initial.id}"`)).toArray(), [initial.id]);
+  const goNote = async (id: string) => { await flush(); if (!failed.current) useUI.getState().openEditor(id); };
+  const insertLink = (n: { id: string; title: string }) => {
+    const at = linkAt; setLinkAt(null);
+    if (!editor || !at) return;
+    editor.chain().focus().deleteRange({ from: at.pos - at.strip, to: at.pos }).insertContent([{ type: 'text', text: n.title, marks: [{ type: 'link', attrs: { href: '#', noteId: n.id } }] }, { type: 'text', text: ' ' }]).run();
+  };
 
   // Never lose data: flush when the tab hides or the page is closed.
   useEffect(() => {
@@ -466,13 +486,26 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         </button>
       {optsOpen && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 pl-0.5">
         <ColorPicker value={ui.color} custom={ui.customColor} onChange={(i) => patch({ color: i as Note['color'], customColor: undefined })} onCustom={(hex) => patch({ customColor: hex })} />
-        <DropPill label="Font" value={ui.font} onChange={(k) => patch({ font: k as FontKey })}
+        <DropPill iconOnly icon={<Type size={16} aria-hidden />} label="Font" value={ui.font} onChange={(k) => patch({ font: k as FontKey })}
           options={FONTS.map(([k, l]) => ({ key: k, label: l, className: `f-${k}`, preview: <span className={`f-${k} w-6 text-lg`} aria-hidden>Aa</span> }))} />
-        <DropPill label="Paper style" value={ui.paper} onChange={(k) => patch({ paper: k as PaperStyle })}
+        <DropPill iconOnly icon={<StickyNote size={16} aria-hidden />} label="Paper style" value={ui.paper} onChange={(k) => patch({ paper: k as PaperStyle })}
           options={PAPERS.map(([k, l]) => ({ key: k, label: l, preview: <span className={`paper-${k} h-6 w-8 shrink-0 overflow-hidden rounded-md border border-line`} aria-hidden /> }))} />
-        <DropPill label="Notebook" icon={<NotebookIcon />} value={ui.notebookId ?? ''} onChange={(k) => patch({ notebookId: k || undefined })}
+        <DropPill iconOnly label="Notebook" icon={<NotebookIcon />} value={ui.notebookId ?? ''} onChange={(k) => patch({ notebookId: k || undefined })}
           options={[{ key: '', label: 'None' }, ...notebooks.map((n) => ({ key: n.id, label: n.name }))]} />
-        <Decorate stickers={ui.stickers ?? []} tape={ui.tape ?? 0} onChange={(p) => patch(p)} />
+        <button type="button" aria-label="Link a note" title="Link a note" className="press grid h-9 w-9 place-items-center rounded-full border border-line bg-card" onClick={() => setLinkAt({ pos: editor?.state.selection.from ?? 0, strip: 0 })}><LinkIcon size={16} aria-hidden /></button>
+        <button type="button" aria-label="Place and location" title="Place and location" aria-expanded={placeOpen} onClick={() => { setPlaceOpen(!placeOpen); setDecoOpen(false); }}
+          className={`press grid h-9 w-9 place-items-center rounded-full border bg-card ${placeOpen || ui.place || ui.geo ? 'border-accent text-accent' : 'border-line'}`}><MapPin size={16} aria-hidden /></button>
+        <Decorate open={decoOpen} onOpenChange={(o) => { setDecoOpen(o); if (o) setPlaceOpen(false); }} value={ui} hasPhoto={ui.attachmentIds.length > 0} onChange={(p) => patch(p)} />
+        {placeOpen && (
+          <div className="basis-full rounded-2xl border border-line bg-card p-3" role="group" aria-label="Place and location">
+            <input aria-label="Place" placeholder="Place, for example Cafe Nook" value={ui.place ?? ''} onChange={(e) => patch({ place: e.target.value || undefined })}
+              className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm" />
+            <button type="button" className={`press mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${ui.geo ? 'border-accent font-medium text-accent' : 'border-line text-muted'}`} aria-label={ui.geo ? 'Remove saved location' : 'Save my location on this note'}
+              onClick={() => { if (ui.geo) { patch({ geo: undefined }); return; } void locate().then((g) => g ? patch({ geo: g }) : showToast('Could not get your location')); }}>
+              <MapPin size={14} aria-hidden />{ui.geo ? `${ui.geo.lat.toFixed(3)}, ${ui.geo.lon.toFixed(3)} · remove` : 'Save my location'}
+            </button>
+          </div>
+        )}
       </div>}
       </div>
 
@@ -487,19 +520,13 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           </button>
         )}
         {ui.locked && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">🔒 Locked</span>}
-        <input aria-label="Place" placeholder="+ place" value={ui.place ?? ''} onChange={(e) => patch({ place: e.target.value || undefined })}
-          className="w-24 bg-transparent text-xs outline-none placeholder:text-muted" />
-        <button type="button" className={`press tint inline-flex items-center gap-1 px-2 py-0.5 text-xs ${ui.geo ? 'font-medium text-accent' : 'text-muted'}`} aria-label={ui.geo ? 'Remove saved location' : 'Save my location on this note'}
-          onClick={() => { if (ui.geo) { patch({ geo: undefined }); return; } void locate().then((g) => g ? patch({ geo: g }) : showToast('Could not get your location')); }}>
-          <MapPin size={12} aria-hidden />{ui.geo ? `${ui.geo.lat.toFixed(3)}, ${ui.geo.lon.toFixed(3)}` : 'Location'}
-        </button>
         <input aria-label="Add tag" placeholder="+ tag" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagInput); } }}
           onBlur={() => tagInput && addTag(tagInput)}
           className="w-20 bg-transparent text-xs outline-none placeholder:text-muted" />
       </div>
 
-      <div onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} className={`editor flex-1 overflow-y-auto px-4 pb-2 pt-0 text-base paper-${ui.paper} f-${ui.font}`}>
+      <div onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onClick={(e) => { const a = (e.target as HTMLElement).closest('a[data-note-id]'); if (a) { e.preventDefault(); void goNote(a.getAttribute('data-note-id')!); } }} className={`editor flex-1 overflow-y-auto px-4 pb-2 pt-0 text-base paper-${ui.paper} f-${ui.font}`}>
         {editor && (
           <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }} className="flex overflow-hidden rounded-lg border border-line bg-card text-sm shadow-md">
             <button className="px-3 py-2 font-semibold" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().toggleBold().run()}>B</button>
@@ -515,7 +542,13 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           </BubbleMenu>
         )}
         <EditorContent editor={editor} />
+        {!!backlinks?.length && (
+          <div className="mt-3 rounded-lg bg-white/50 px-3 py-2 text-xs font-semibold" aria-label="Linked from">
+            Linked from: {backlinks.map((b, i) => <span key={b.id}>{i ? ' · ' : ''}<button type="button" className="underline" onClick={() => void goNote(b.id)}>{b.title || b.text.slice(0, 24) || 'Untitled'}</button></span>)}
+          </div>
+        )}
       </div>
+      {linkAt && <NoteLinkPicker exceptId={initial.id} onPick={insertLink} onClose={() => setLinkAt(null)} />}
 
       {(tplSchema || tpl?.widgets) && !focusMode && (
         <div className="shrink-0 border-t border-line bg-card">

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, CalendarDays, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
+import { PanelsTopLeft, BookOpen, CalendarDays, Briefcase, Building2, CalendarHeart, Home, Mic, ShoppingBag, Sprout, Stethoscope, Wallet, type LucideIcon } from 'lucide-react';
 
 const AREAS: { to: string; icon: LucideIcon; name: string; hint: string }[] = [
   { to: '/calendar', icon: CalendarDays, name: 'Calendar', hint: 'Month view of reminders, bills, birthdays, exams' },
+  { to: '/whiteboard', icon: PanelsTopLeft, name: 'Whiteboard', hint: 'Drag notes anywhere, string joins linked notes' },
   { to: '/money', icon: Wallet, name: 'Money', hint: 'Expenses, bills, owed, splits, goals, milk and maid' },
   { to: '/jobs', icon: Briefcase, name: 'Jobs', hint: 'Application board, daily goal, prep, offers, messages' },
   { to: '/work', icon: Building2, name: 'Work', hint: 'Stand-ups, meetings, weekly report, brag doc, balance' },
@@ -19,12 +20,12 @@ export function AreasScreen() {
   return (
     <div className="px-3 pb-32 pt-3">
       <h1 className="mb-3 text-xl font-semibold">Areas</h1>
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
         {AREAS.map((a) => (
           <li key={a.to}>
-            <Link to={a.to} className="lift flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-4">
-              <a.icon size={24} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-              <span><span className="block font-semibold">{a.name}</span><span className="text-xs text-muted">{a.hint}</span></span>
+            <Link to={a.to} title={a.hint} className="lift flex h-full flex-col items-start gap-2 rounded-2xl border border-line bg-card px-4 py-3.5">
+              <a.icon size={22} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+              <span className="font-semibold">{a.name}</span>
             </Link>
           </li>
         ))}

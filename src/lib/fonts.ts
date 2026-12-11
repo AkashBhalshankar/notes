@@ -10,3 +10,13 @@ export async function loadIndicFonts() {
     import('@fontsource/noto-sans-telugu/telugu-600.css'),
   ]);
 }
+
+let handLoaded = false;
+/** Handwriting fonts (neat, messy, marker) are bundled, and fetched only once a note uses one. */
+export function loadHandFonts() {
+  if (handLoaded) return;
+  handLoaded = true;
+  void import('@fontsource/patrick-hand/400.css');
+  void import('@fontsource/caveat/600.css');
+  void import('@fontsource/permanent-marker/400.css');
+}

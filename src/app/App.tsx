@@ -1,8 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
-import { Archive, CalendarDays, Compass, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
-import { APP_NAME } from '../config';
+import { Archive, CalendarDays, Compass, PanelsTopLeft, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
 import { Toast, IconButton, PageSkeleton, Wordmark } from '../components/ui';
@@ -21,6 +20,7 @@ import { useTimer, loadTimerPrefs } from '../features/study/timer';
 import { AreasScreen } from './AreasScreen';
 const EventsScreen = lazy(() => import('../features/events/EventsScreen').then((m) => ({ default: m.EventsScreen })));
 const StudyScreen = lazy(() => import('../features/study/StudyScreen').then((m) => ({ default: m.StudyScreen })));
+const WhiteboardScreen = lazy(() => import('../features/board/WhiteboardScreen').then((m) => ({ default: m.WhiteboardScreen })));
 const CalendarScreen = lazy(() => import('../features/calendar/CalendarScreen').then((m) => ({ default: m.CalendarScreen })));
 const MoneyScreen = lazy(() => import('../features/money/MoneyScreen').then((m) => ({ default: m.MoneyScreen })));
 const JobsScreen = lazy(() => import('../features/jobs/JobsScreen').then((m) => ({ default: m.JobsScreen })));
@@ -43,13 +43,7 @@ import { Gallery } from '../features/templates/Gallery';
 import { startTemplate } from '../features/templates/create';
 import { useTemplateSync } from '../features/templates/store';
 
-const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
-function titleFor(path: string) {
-  const hit = SIDE.find(([to]) => to === path);
-  if (hit) return { label: path === '/' ? APP_NAME : hit[1], Icon: hit[2] };
-  const seg = path.split('/')[1] ?? '';
-  return seg ? { label: seg[0].toUpperCase() + seg.slice(1), Icon: Compass } : { label: APP_NAME, Icon: NotebookText };
-}
+const SIDE = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/calendar', 'Calendar', CalendarDays], ['/whiteboard', 'Whiteboard', PanelsTopLeft], ['/areas', 'Areas', Compass], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2], ['/settings', 'Settings', Settings]] as const;
 const ICON = { size: 20, strokeWidth: 1.5, 'aria-hidden': true } as const;
 const NAV = [['/', 'Notes', NotebookText], ['/today', 'Today', Sunrise], ['/archive', 'Archive', Archive], ['/trash', 'Trash', Trash2]] as const;
 
@@ -58,7 +52,6 @@ function Shell() {
   const navigate = useNavigate();
   const tour = useTour();
   const { pathname } = useLocation();
-  const title = titleFor(pathname);
   const navIdx = NAV.findIndex(([to]) => to === pathname);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -206,8 +199,9 @@ function Shell() {
         <button onClick={() => setFab(true)} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-medium text-onaccent"><Plus size={18} strokeWidth={1.5} aria-hidden />New note</button>
       </aside>
       <div className="min-w-0 flex-1">
-      <div className={`sticky top-0 z-20 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 ${scrolled ? 'hdr-scrolled' : ''}`}>
-        <h1 className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-lg' : 'text-xl'}`}><span key={pathname} className="title-icon pop grid h-8 w-8 place-items-center rounded-xl text-accent" style={{ background: 'color-mix(in srgb, var(--accent) 12%, transparent)' }}><title.Icon size={18} aria-hidden /></span>{title.label === APP_NAME ? <Wordmark /> : title.label}</h1>
+      <div aria-hidden className="h-[calc(env(safe-area-inset-top)+3rem)] lg:hidden" />
+      <div className={`fixed inset-x-0 top-0 z-20 flex h-[calc(env(safe-area-inset-top)+3rem)] items-center justify-between px-3 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,backdrop-filter] duration-200 lg:sticky lg:inset-x-auto lg:h-auto ${scrolled ? 'hdr-scrolled' : ''}`}>
+        <Link to="/" aria-label="A1Notes home" className={`app-title ${scrolled ? 'small' : ''} flex items-center gap-2 font-semibold transition-[font-size] duration-200 lg:invisible ${scrolled ? '!text-xl' : 'text-2xl'}`}><Wordmark /></Link>
         <div className="ml-auto flex">
           <IconButton label={layout === 'grid' ? 'Switch to list' : 'Switch to grid'} onClick={() => setPref('layout', layout === 'grid' ? 'list' : 'grid')}>{layout === 'grid' ? <List {...ICON} /> : <LayoutGrid {...ICON} />}</IconButton>
           <IconButton label={`Theme: ${theme}`} onClick={() => reveal(() => setPref('theme', theme === 'light' ? 'dark' : theme === 'dark' ? 'auto' : 'light'), window.innerWidth - 100, 28)}>{theme === 'dark' ? <Moon {...ICON} /> : theme === 'light' ? <Sun {...ICON} /> : <SunMoon {...ICON} />}</IconButton>
@@ -224,6 +218,7 @@ function Shell() {
         <Route path="/events" element={<EventsScreen />} />
         <Route path="/study" element={<StudyScreen />} />
         <Route path="/calendar" element={<CalendarScreen />} />
+        <Route path="/whiteboard" element={<WhiteboardScreen />} />
         <Route path="/money" element={<MoneyScreen />} />
         <Route path="/jobs" element={<JobsScreen />} />
         <Route path="/work" element={<WorkScreen />} />
