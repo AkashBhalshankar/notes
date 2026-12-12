@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LazyMotion, MotionConfig, domMax } from 'framer-motion';
-import { Archive, History, CalendarDays, Compass, PanelsTopLeft, RefreshCw, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
+import { Archive, History, CalendarDays, Compass, PanelsTopLeft, LayoutGrid, List, Moon, NotebookText, Plus, Settings, Sun, SunMoon, Sunrise, Trash2 } from 'lucide-react';
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
 import { FabMenu } from './FabMenu';
@@ -304,7 +304,7 @@ function Shell() {
       <PanicCover />
       <ShortcutsSheet />
       <AlertHost />
-      {(pull > 4 || spin) && <div aria-hidden className="pull-dot" style={{ transform: `translate(-50%, ${spin ? 28 : pull - 18}px)`, opacity: spin ? 1 : Math.min(1, pull / 40) }}><RefreshCw size={18} className={spin ? 'animate-spin' : ''} style={spin ? undefined : { transform: `rotate(${pull * 4}deg)` }} /></div>}
+      {(pull > 4 || spin) && <div aria-hidden className="pull-dot" style={{ transform: `translate(-50%, ${spin ? 28 : pull - 18}px)`, opacity: spin ? 1 : Math.min(1, pull / 40) }}><span className={`pull-paper ${spin ? 'spin' : ''}`} style={spin ? undefined : { transform: `rotate(${Math.min(pull, 80) * 0.5 - 20}deg) scale(${0.7 + Math.min(1, pull / 80) * 0.3})` }} /></div>}
       {tour.show && <Tour onClose={tour.close} />}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useSwipeClose } from '../lib/swipeClose';
 
 export interface SheetAction { label: string; run: () => void; destructive?: boolean }
 
@@ -10,9 +11,10 @@ export function ActionSheet({ title, actions, onClose }: { title?: string; actio
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
+  const swipe = useSwipeClose(onClose);
   return createPortal(
     <div className="backdrop-in fixed inset-0 z-[96] flex items-end justify-center bg-black/40 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" onClick={onClose}>
-      <div role="dialog" aria-label={title ?? 'Actions'} aria-modal="true" onClick={(e) => e.stopPropagation()} className="sheet-rise w-full max-w-md space-y-2">
+      <div role="dialog" aria-label={title ?? 'Actions'} aria-modal="true" onClick={(e) => e.stopPropagation()} className="sheet-rise w-full max-w-md touch-pan-x space-y-2" {...swipe}>
         <div className="overflow-hidden rounded-2xl bg-card text-center">
           {title && <p className="border-b border-line px-4 py-2.5 text-xs font-medium text-muted">{title}</p>}
           {actions.map((a, i) => (

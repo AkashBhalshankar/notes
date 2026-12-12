@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Briefcase, X, Check, ChevronDown, Folder, House, RotateCcw } from 'lucide-react';
 import { useUI } from '../app/store';
 import { haptic } from '../lib/haptics';
+import { useSwipeClose } from '../lib/swipeClose';
 
 /** Background and readable text colour for a note, honouring a custom colour. */
 export function noteTint(n: { color: number; customColor?: string }): { background: string; color?: string } {
@@ -119,10 +120,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   useEffect(() => { haptic(8); }, []);
+  const swipe = useSwipeClose(onClose);
   return (
     <div className="backdrop-in fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className="max-h-[85dvh] w-full max-w-lg overflow-auto rounded-t-3xl bg-card p-5 shadow-xl sm:rounded-3xl">
+        className="max-h-[85dvh] w-full max-w-lg overflow-auto rounded-t-3xl bg-card p-5 shadow-xl sm:rounded-3xl" {...swipe}>
         <div aria-hidden className="grabber sm:hidden" />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -167,6 +169,16 @@ export function PageSkeleton() {
       <div className="skeleton h-8 w-1/3 rounded-xl" />
       <div className="skeleton h-12 rounded-2xl" />
       <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-28 rounded-2xl" style={{ animationDelay: `${i * 90}ms` }} />)}</div>
+    </div>
+  );
+}
+
+/** Ghost note cards shown while the notes load, so the wall never flashes empty. */
+export function NotesSkeleton() {
+  const h = [132, 96, 164, 112, 148, 100];
+  return (
+    <div role="status" aria-label="Loading notes" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {h.map((x, i) => <div key={i} className="skeleton rounded-2xl" style={{ height: x, animationDelay: `${i * 90}ms` }} />)}
     </div>
   );
 }

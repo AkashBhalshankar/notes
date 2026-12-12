@@ -150,7 +150,7 @@ export function SettingsScreen() {
           <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
         <Row label="Desk background"><select aria-label="Desk background" value={ui.desk} onChange={(e) => ui.setPref('desk', e.target.value as Desk)} className={select}>
-          <option value="dots">Dots</option><option value="grid">Grid</option><option value="cork">Cork board</option><option value="plain">Plain</option></select></Row>
+          <option value="dots">Dots</option><option value="grid">Grid</option><option value="cork">Cork board</option><option value="linen">Linen</option><option value="grain">Paper grain</option><option value="plain">Plain</option></select></Row>
         <Row label="Accent colour">
           <span className="flex items-center gap-1.5">
             {['#a8431f', '#2563eb', '#0f766e', '#7c3aed', '#be185d', '#b6f24a'].map((c) => (

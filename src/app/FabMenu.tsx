@@ -1,18 +1,19 @@
 import { useEffect } from 'react';
-import { CalendarPlus, LayoutGrid, ListChecks, Mic, Plus, StickyNote, type LucideIcon } from 'lucide-react';
+import { CalendarPlus, LayoutTemplate, ListChecks, Mic, PenLine, Plus, type LucideIcon } from 'lucide-react';
 import { createNote } from '../db/queries';
 import { startNote } from '../features/notes/NotesScreen';
 import { haptic } from '../lib/haptics';
 import { useUI } from './store';
 import { fabIntent } from './fabState';
 
-const R = 132; // arc radius in px
-const ITEMS: { key: string; label: string; Icon: LucideIcon }[] = [
-  { key: 'note', label: 'Note', Icon: StickyNote },
-  { key: 'list', label: 'List', Icon: ListChecks },
-  { key: 'voice', label: 'Voice', Icon: Mic },
-  { key: 'plan', label: 'Plan', Icon: CalendarPlus },
-  { key: 'pads', label: 'Pads', Icon: LayoutGrid },
+const R = 156; // arc radius in px
+// Each quick start has its own colour so the fan reads at a glance: [light, dark] gradient stops.
+const ITEMS: { key: string; label: string; Icon: LucideIcon; c: [string, string] }[] = [
+  { key: 'note', label: 'Note', Icon: PenLine, c: ['#5db8ff', '#1f7be0'] },
+  { key: 'list', label: 'List', Icon: ListChecks, c: ['#5fdc9a', '#17a35f'] },
+  { key: 'voice', label: 'Voice', Icon: Mic, c: ['#ff8fb8', '#e0306f'] },
+  { key: 'plan', label: 'Plan', Icon: CalendarPlus, c: ['#b79cff', '#6d4fd6'] },
+  { key: 'pads', label: 'Pads', Icon: LayoutTemplate, c: ['#ffd25e', '#f29a0c'] },
 ];
 
 /** The + button: fans five quick starts out in a quarter circle. Pads opens the full template gallery. */
@@ -36,19 +37,19 @@ export function FabMenu({ open, setOpen, onPads, onPlan }: { open: boolean; setO
 
   return (
     <>
-      {open && <div aria-hidden className="fixed inset-0 z-[39] bg-[#7a2e0a]/35 backdrop-in" onClick={() => setOpen(false)} />}
+      {open && <div aria-hidden className="fixed inset-0 z-[39] bg-[#10182c]/45 backdrop-blur-[2px] backdrop-in" onClick={() => setOpen(false)} />}
       <div className="fixed bottom-24 right-4 z-40 sm:right-[max(1rem,calc(50%-434px))] lg:hidden">
         <div className="relative h-14 w-14">
-          {open && <p aria-hidden className="hand-text absolute -top-44 right-0 w-56 text-right text-sm font-semibold text-white">what are we writing?</p>}
-          {ITEMS.map(({ key, label, Icon }, i) => {
+          {open && <p aria-hidden className="hand-text absolute -top-56 right-0 w-56 text-right text-sm font-semibold text-white">what are we writing?</p>}
+          {ITEMS.map(({ key, label, Icon, c }, i) => {
             const a = (Math.PI * (180 - i * (90 / (ITEMS.length - 1)))) / 180;
             const x = Math.cos(a) * R, y = -Math.sin(a) * R;
             return (
               <button key={key} type="button" aria-label={label} tabIndex={open ? 0 : -1} onClick={() => pick(key)}
-                className="fab-item absolute bottom-1.5 right-1.5 grid h-11 w-11 place-items-center rounded-full bg-card text-[#d9500a] shadow-lg"
-                style={{ transform: open ? `translate(${x}px, ${y}px)` : 'translate(0, 0) scale(0.4)', opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transitionDelay: open ? `${i * 40}ms` : '0ms' }}>
-                <Icon size={20} strokeWidth={1.8} aria-hidden />
-                <span aria-hidden className="fab-lbl hand-text pointer-events-none absolute left-1/2 top-1/2 whitespace-nowrap rounded-md bg-card px-1.5 text-xs font-semibold leading-5 shadow" style={{ transform: `translate(calc(-50% + ${Math.cos(a) * 36}px), calc(-50% + ${-Math.sin(a) * 34}px))` }}>{label}</span>
+                className="fab-item absolute bottom-1 right-1 grid h-[46px] w-[46px] place-items-center rounded-full text-white"
+                style={{ background: `linear-gradient(${c[0]}, ${c[1]})`, boxShadow: `0 8px 16px -4px ${c[1]}99, inset 0 2px 0 rgba(255,255,255,.4), 0 0 0 2.5px rgba(255,255,255,.9)`, transform: open ? `translate(${x}px, ${y}px)` : 'translate(0, 0) scale(0.4)', opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transitionDelay: open ? `${i * 40}ms` : '0ms' }}>
+                <Icon size={22} strokeWidth={2.1} aria-hidden className="fab-ico" style={{ animationDelay: `${i * 40 + 120}ms` }} />
+                <span aria-hidden className="fab-lbl hand-text pointer-events-none absolute left-1/2 top-1/2 whitespace-nowrap rounded-md bg-card px-2 text-[13px] font-bold leading-6 text-ink shadow-md ring-1 ring-line" style={{ transform: `translate(calc(-50% + ${Math.cos(a) * 36}px), calc(-50% + ${-Math.sin(a) * 34}px))` }}>{label}</span>
               </button>
             );
           })}

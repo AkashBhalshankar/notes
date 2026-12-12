@@ -6,7 +6,7 @@ import type { SortKey } from '../features/notes/filter';
 
 export type ThemeMode = 'light' | 'dark' | 'auto' | 'sunset';
 export type Look = 'sticky' | 'ios' | 'paper' | 'modern' | 'bold' | 'lavender' | 'peach' | 'midnight';
-export type Desk = 'dots' | 'grid' | 'cork' | 'plain';
+export type Desk = 'dots' | 'grid' | 'cork' | 'plain' | 'linen' | 'grain';
 export type TextSize = 'small' | 'medium' | 'large' | 'system';
 
 interface Prefs {
@@ -28,7 +28,7 @@ interface UI extends Prefs {
 }
 
 const defaults: Prefs = {
-  theme: 'auto', look: 'sticky', desk: 'dots', accent: '', sounds: true, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
+  theme: 'light', look: 'sticky', desk: 'dots', accent: '', sounds: true, contrast: false, reduceMotion: false, reduceTransparency: false, installDismissed: false, layout: 'grid', sort: 'manual', textSize: 'medium', haptics: true, headingPopup: true,
   geoNew: false, festivals: false, trail: false, soundPack: 'paper', panic: false, palette: 'default', deskColor: 'sky', backupReminder: true, lastBackupAt: 0, firstRunAt: 0, lastNudgeAt: 0,
   voiceIntroSeen: false, indic: false, tourSeen: false, gestureHint: false, lookV: 0,
 };
@@ -64,6 +64,11 @@ export async function loadPrefs() {
     useUI.getState().setPref('look', 'sticky');
     await db.notes.filter((n) => n.paper === 'plain').modify({ paper: 'ruled' }).catch(() => undefined);
     useUI.getState().setPref('lookV', 1);
+  }
+  // One-time: light is the default. Anyone left on Auto moves to Light; Dark stays a choice in Settings.
+  if (useUI.getState().lookV < 2) {
+    if (useUI.getState().theme === 'auto') useUI.getState().setPref('theme', 'light');
+    useUI.getState().setPref('lookV', 2);
   }
 }
 

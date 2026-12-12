@@ -10,7 +10,7 @@ import {
   bulkUpdate, createNote, deleteForever, duplicateNote, emptyTrash, moveToTrash, restoreFromTrash, saveOrder, setArchived,
 } from '../../db/queries';
 import type { Note } from '../../db/types';
-import { Chip, COLORS, DropPill, EmptyState, IconButton, NotebookIcon } from '../../components/ui';
+import { Chip, COLORS, DropPill, EmptyState, IconButton, NotebookIcon, NotesSkeleton } from '../../components/ui';
 import { useUI } from '../../app/store';
 import { haptic } from '../../lib/haptics';
 import { blip } from '../../lib/sound';
@@ -47,6 +47,9 @@ export function NotesScreen({ view }: { view: View }) {
     [all, view, ui.query, ui.tag, ui.notebookId, ui.sort],
   );
   const tags = useMemo(() => allTags(all ?? []), [all]);
+  const live = useMemo(() => (all ?? []).filter((n) => !n.archived && n.deletedAt === undefined), [all]);
+  const count = (id: string) => live.filter((n) => n.notebookId === id).length;
+  const tagCount = (tg: string) => live.filter((n) => n.tags?.includes(tg)).length;
   const home = useMemo(
     () => (all ?? []).filter((n) => n.home && !n.archived && n.deletedAt === undefined).sort((a, b) => a.order - b.order),
     [all],
@@ -251,16 +254,16 @@ export function NotesScreen({ view }: { view: View }) {
             className="w-full rounded-xl border border-line bg-card px-4 py-2.5 outline-none transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]"
           />
           {searchOpen && !ui.query && <SearchPanel tags={tags} onPick={(q) => ui.setQuery(q)} onTag={(t) => ui.setTag(t)} />}
-          <div className="flex items-center gap-2 overflow-x-auto" aria-label="Filters">
+          <div className="chip-row flex items-center gap-2 overflow-x-auto" aria-label="Filters">
             <DropPill label="Sort notes" value={ui.sort} onChange={(k) => ui.setPref('sort', k as SortKey)}
               options={SORTS.map(([k, l]) => ({ key: k, label: l }))} />
             {view === 'notes' && <SavedSearches />}
             {notebooks.map((nb) => (
               <Chip key={nb.id} className="nb-label" active={ui.notebookId === nb.id} onClick={() => ui.setNotebook(ui.notebookId === nb.id ? undefined : nb.id)}>
-                <span className="flex items-center gap-1.5"><NotebookIcon emoji={nb.emoji} />{nb.name}</span>
+                <span className="flex items-center gap-1.5"><NotebookIcon emoji={nb.emoji} />{nb.name}{count(nb.id) > 0 && <span className="chip-n">{count(nb.id)}</span>}</span>
               </Chip>
             ))}
-            {tags.map((t) => <Chip key={t} active={ui.tag === t} onClick={() => ui.setTag(ui.tag === t ? undefined : t)}>#{t}</Chip>)}
+            {tags.map((t) => <Chip key={t} active={ui.tag === t} onClick={() => ui.setTag(ui.tag === t ? undefined : t)}><span className="flex items-center gap-1.5">#{t}<span className="chip-n">{tagCount(t)}</span></span></Chip>)}
           </div>
           {view === 'trash' && notes.length > 0 && (
             <button className="tint press px-3.5 py-1.5 text-sm font-medium" disabled={emptying} onClick={() => void restore(notes.map((n) => n.id))}>Restore all</button>
@@ -299,6 +302,7 @@ export function NotesScreen({ view }: { view: View }) {
           </section>
         )}
 
+        {!all && <NotesSkeleton />}
         {all && notes.length === 0 && (
           filtering
             ? <EmptyState variant="search" title="No notes match" hint="Try a different word or clear the filters." />

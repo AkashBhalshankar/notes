@@ -16,9 +16,10 @@ beforeEach(async () => {
 });
 
 describe('smoke', { timeout: 30000 }, () => {
-  it('first run shows 4-step tour that can be skipped, then never again', async () => {
+  it('first run shows 5-step tour that can be skipped, then never again', async () => {
     const { unmount } = render(<App />);
     expect(await screen.findByRole('dialog', { name: 'Welcome' }, { timeout: 20000 })).toBeTruthy();
+    fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
     fireEvent.click(screen.getByText('Next'));
