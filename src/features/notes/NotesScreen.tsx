@@ -7,7 +7,7 @@ import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSens
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { db } from '../../db/db';
 import {
-  bulkUpdate, createNote, deleteForever, emptyTrash, moveToTrash, restoreFromTrash, saveOrder, setArchived,
+  bulkUpdate, createNote, deleteForever, duplicateNote, emptyTrash, moveToTrash, restoreFromTrash, saveOrder, setArchived,
 } from '../../db/queries';
 import type { Note } from '../../db/types';
 import { Chip, COLORS, DropPill, EmptyState, IconButton, NotebookIcon } from '../../components/ui';
@@ -15,7 +15,8 @@ import { useUI } from '../../app/store';
 import { haptic } from '../../lib/haptics';
 import { blip } from '../../lib/sound';
 import { markRestored } from '../../lib/restored';
-import { bounceTab, flyTo, shred } from '../../lib/shred';
+import { CRUSH_MS, FLY_MS, bounceTab, crumpleToss, flyTo, glideFrom, shakeTab, shred, snapshotLayout } from '../../lib/shred';
+import { ENVELOPE_FLY_MS, FOLD_MS, foldToEnvelope, photocopy } from '../../lib/paperFx';
 import { allTags, filterNotes, groupByAge, groupPinned, type SortKey, type View } from './filter';
 import { NoteGrid } from './NoteGrid';
 import { NoteCard } from './NoteCard';
@@ -100,11 +101,14 @@ export function NotesScreen({ view }: { view: View }) {
       () => { if (!to) markRestored(ids); return setArchived(ids, to); },
       async () => { if (to) markRestored(ids); await setArchived(ids, !to); if (to && pins.length) await bulkUpdate(pins, { pinned: true }); });
     if (!to) { blip('zip'); flyTo(ids, '/', go); return; } // unarchive: fly to the Notes tab
-    // Fold the card in half and slide it toward the tab bar, then archive it.
+    // Fold the card in thirds into an envelope and slide it into the Archive tab. The archive commits mid-flight; the tab bounces on landing.
     const els = ids.flatMap((id) => [...document.querySelectorAll<HTMLElement>(`article[data-note-id="${id}"]`)]);
-    if (!els.length || document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
-    els.forEach((e, i) => { e.style.setProperty('--fall', `${Math.max(120, window.innerHeight - e.getBoundingClientRect().top - 60)}px`); e.style.animationDelay = `${i * 60}ms`; e.setAttribute('data-fold', ''); });
-    window.setTimeout(() => { go(); blip('lid'); bounceTab('/archive'); }, 480 + (els.length - 1) * 60);
+    const snap = snapshotLayout();
+    const flew = els.length && document.documentElement.dataset.reduceMotion !== 'true' && els.map((e, i) => foldToEnvelope(e, '/archive', i * 60)).some(Boolean);
+    if (!flew) { go(); return; }
+    const last = (els.length - 1) * 60;
+    window.setTimeout(() => { go(); glideFrom(snap, ids); }, FOLD_MS + ENVELOPE_FLY_MS * 0.35 + last);
+    window.setTimeout(() => { blip('lid'); bounceTab('/archive'); }, FOLD_MS + ENVELOPE_FLY_MS + last);
   };
   const restore = (ids: string[]) => new Promise<void>((done) => {
     blip('zip');
@@ -122,23 +126,28 @@ export function NotesScreen({ view }: { view: View }) {
     const root = document.documentElement.dataset;
     const els = ids.flatMap((id) => [...document.querySelectorAll<HTMLElement>(`article[data-note-id="${id}"]`)]);
     if (!els.length || root.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) { blip('crunch'); go(); return; }
-    // Crumple, toss toward the bottom, puff of paper bits, crunch.
-    blip('crunch'); haptic([18, 40, 30]);
-    els.forEach((e, i) => {
-      e.style.animationDelay = `${i * 60}ms`;
-      const r = e.getBoundingClientRect();
-      e.style.setProperty('--fall', `${Math.max(120, window.innerHeight - r.top - 40)}px`);
-      e.style.setProperty('--drift', `${(window.innerWidth / 2 - (r.left + r.width / 2)) * 0.35}px`);
-      e.setAttribute('data-crumple', '');
-      void import('../../lib/burst').then((m) => m.burst(r.left + r.width / 2, r.top + r.height / 2, 'paper'));
-    });
-    window.setTimeout(() => { go(); blip('lid'); bounceTab('/trash'); }, 620 + (els.length - 1) * 60);
+    // Crush the note into a paper ball and throw it into the bin. The delete commits while the ball is in the air, so the grid
+    // closes up as it flies; the bin bounces and thumps when the ball lands.
+    const snap = snapshotLayout();
+    blip('crumple'); haptic([14, 30, 10]);
+    const flew = els.map((e, i) => crumpleToss(e, '/trash', i * 70)).some(Boolean);
+    if (!flew) { blip('bin'); go(); return; }
+    const last = (els.length - 1) * 70;
+    window.setTimeout(() => blip('throw'), CRUSH_MS - 20 + last);
+    window.setTimeout(() => { go(); glideFrom(snap, ids); }, CRUSH_MS + FLY_MS * 0.3 + last);
+    window.setTimeout(() => { blip('bin'); bounceTab('/trash'); haptic(10); }, CRUSH_MS + FLY_MS + last);
   };
 
+  /** Re-deal the same order values among the notes in this section, so notes hidden by a filter keep their place. */
   const reorder = (section: 'pinned' | 'others') => (ids: string[]) => {
-    const full = section === 'pinned' ? [...ids, ...others.map((n) => n.id)] : [...pinned.map((n) => n.id), ...ids];
-    void saveOrder(full);
+    const cur = section === 'pinned' ? pinned : others;
+    const vals = cur.map((n) => n.order).sort((a, b) => a - b);
+    const prev = cur.map((n) => [n.id, n.order] as const);
+    const apply = (pairs: readonly (readonly [string, number])[]) => db.transaction('rw', db.notes, () => Promise.all(pairs.map(([id, order]) => db.notes.update(id, { order }))));
+    if (new Set(vals).size === vals.length) void apply(ids.map((id, i) => [id, vals[i]] as const));
+    else void saveOrder(section === 'pinned' ? [...ids, ...others.map((n) => n.id)] : [...pinned.map((n) => n.id), ...ids]); // tied values: renumber
     haptic();
+    ui.showToast('Moved', () => void apply(prev));
   };
 
   const homeSensors = useSensors(
@@ -179,7 +188,8 @@ export function NotesScreen({ view }: { view: View }) {
           ['Select', () => ui.toggleSelect(n.id)],
           [n.pinned ? 'Unpin' : 'Pin to top', () => void bulkUpdate([n.id], { pinned: !n.pinned })],
           [n.home ? 'Remove from Home' : 'Add to Home', () => void bulkUpdate([n.id], { home: !n.home })],
-          [view === 'archive' ? 'Unarchive' : 'Archive', () => archive([n])],
+          ['Duplicate', () => { const el = document.querySelector<HTMLElement>(`article[data-note-id="${n.id}"]`); if (el) photocopy(el); blip('zip'); window.setTimeout(() => { void duplicateNote(n).then(() => { ui.showToast('Duplicated'); haptic(); }); }, el ? 380 : 0); }],
+          [view === 'archive' ? 'Unarchive' : 'Archive', () => archive([n]),],
           ['Delete', () => trash([n])],
         ];
 
@@ -233,7 +243,7 @@ export function NotesScreen({ view }: { view: View }) {
           )}
         </div>
       ) : (
-        <div className="sticky top-[calc(env(safe-area-inset-top)+3rem)] z-10 space-y-2 bg-bg px-3 pb-2 pt-1">
+        <div className="sticky top-[calc(env(safe-area-inset-top)+3rem)] z-10 space-y-2 bg-bg/80 px-3 pb-2 pt-1 backdrop-blur-sm">
           <input
             id="search" type="search" aria-label="Search notes" placeholder="Find a note  ( / )" value={ui.query}
             onChange={(e) => ui.setQuery(e.target.value)}
@@ -253,11 +263,14 @@ export function NotesScreen({ view }: { view: View }) {
             {tags.map((t) => <Chip key={t} active={ui.tag === t} onClick={() => ui.setTag(ui.tag === t ? undefined : t)}>#{t}</Chip>)}
           </div>
           {view === 'trash' && notes.length > 0 && (
+            <button className="tint press px-3.5 py-1.5 text-sm font-medium" disabled={emptying} onClick={() => void restore(notes.map((n) => n.id))}>Restore all</button>
+          )}
+          {view === 'trash' && notes.length > 0 && (
             <button className="tint press px-3.5 py-1.5 text-sm font-medium text-accent" disabled={emptying} onClick={() => {
               void askConfirm('Empty trash? This cannot be undone.', { ok: 'Empty' }).then((ok) => {
                 if (!ok) return;
                 setEmptying(true); haptic(25); blip('swish'); void import('../../lib/burst').then((m) => m.burst(window.innerWidth / 2, window.innerHeight * 0.6, 'paper'));
-                setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); blip('slam'); setTimeout(() => blip('sparkle'), 160); haptic([30, 40, 30]); bounceTab('/trash'); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
+                setTimeout(() => { void emptyTrash().then(() => { setEmptying(false); blip('slam'); setTimeout(() => blip('sparkle'), 160); haptic([30, 40, 30]); shakeTab('/trash'); ui.showToast('Trash emptied'); }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
               });
             }}><Trash2 size={14} aria-hidden />Empty trash</button>
           )}

@@ -42,6 +42,7 @@ import { SidebarFolders } from './SidebarFolders';
 import { blip, primeAudio } from '../lib/sound';
 import { Motion } from './Motion';
 import { PanicCover } from './PanicCover';
+import { ShortcutsSheet } from './ShortcutsSheet';
 import { TabBadge, TrashTabIcon, useShelfCounts } from './TabIcons';
 import { TodayScreen } from '../features/today/TodayScreen';
 const TemplatesScreen = lazy(() => import('../features/templates/TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })));
@@ -193,6 +194,8 @@ function Shell() {
   useEffect(() => {
     const run = () => void fireDue((n) => {
       haptic([120, 60, 120, 60, 200]); blip('done');
+      const card = document.querySelector<HTMLElement>(`article[data-note-id="${n.id}"]`);
+      if (card) { card.setAttribute('data-ringing', ''); window.setTimeout(() => card.removeAttribute('data-ringing'), 2600); }
       showToast(`🔔 ${FRIENDLY[Math.floor(Math.random() * FRIENDLY.length)]}${n.title || n.text.slice(0, 60) || 'Reminder'}`, () => openEditor(n.id), {
         label: 'Open', sticky: true,
         extra: SNOOZES.map((s) => ({ label: `Snooze ${s.label}`, run: () => void snoozeReminder(n, s.ms()) })),
@@ -299,6 +302,7 @@ function Shell() {
       <Toast />
       <Motion />
       <PanicCover />
+      <ShortcutsSheet />
       <AlertHost />
       {(pull > 4 || spin) && <div aria-hidden className="pull-dot" style={{ transform: `translate(-50%, ${spin ? 28 : pull - 18}px)`, opacity: spin ? 1 : Math.min(1, pull / 40) }}><RefreshCw size={18} className={spin ? 'animate-spin' : ''} style={spin ? undefined : { transform: `rotate(${pull * 4}deg)` }} /></div>}
       {tour.show && <Tour onClose={tour.close} />}

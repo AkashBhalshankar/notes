@@ -30,7 +30,7 @@ function tone(c: AudioContext, start: number, f0: number, f1: number, dur: numbe
   o.connect(g).connect(c.destination); o.start(start); o.stop(start + dur + 0.02);
 }
 
-export type BlipKind = 'tick' | 'done' | 'pop' | 'crunch' | 'swish' | 'thunk' | 'sparkle' | 'shred' | 'slam' | 'zip' | 'lid';
+export type BlipKind = 'tick' | 'done' | 'pop' | 'crunch' | 'swish' | 'thunk' | 'sparkle' | 'shred' | 'slam' | 'zip' | 'lid' | 'discard' | 'land' | 'crumple' | 'throw' | 'bin';
 
 /** Tiny synthesized sounds, no audio files. Silent unless the user turned sounds on. */
 export function blip(kind: BlipKind = 'tick') {
@@ -42,6 +42,13 @@ export function blip(kind: BlipKind = 'tick') {
       noise(c, t + 0.16, 0.12, 0.4, 3800, 0.8); tone(c, t + 0.34, 150, 60, 0.18, 0.28);
       return;
     }
+    // Delete, kept quiet: a soft downward whoosh as the card leaves, then a low, round tap as it lands in the bin.
+    if (kind === 'discard') { noise(c, t, 0.17, 0.13, 2600, 0.7, 650); return; }
+    if (kind === 'land') { tone(c, t, 200, 115, 0.1, 0.15, 'sine'); noise(c, t, 0.025, 0.05, 3200); return; }
+    // Crush and throw: short dry paper crackles, a light whoosh in the air, then a hollow thump in the bin.
+    if (kind === 'crumple') { noise(c, t, 0.05, 0.3, 3400, 0.9); noise(c, t + 0.06, 0.06, 0.28, 2600, 0.9); noise(c, t + 0.13, 0.05, 0.26, 4000, 0.9); noise(c, t + 0.19, 0.06, 0.22, 3000, 0.9); return; }
+    if (kind === 'throw') { noise(c, t, 0.3, 0.09, 700, 0.8, 2200); return; }
+    if (kind === 'bin') { tone(c, t, 170, 72, 0.16, 0.22, 'sine'); noise(c, t, 0.05, 0.1, 900); tone(c, t + 0.07, 520, 480, 0.05, 0.03); return; }
     if (kind === 'shred') { // paper shredder whirr: low buzz plus ripping noise
       const o = c.createOscillator(); const g = c.createGain();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(130, t + 0.5);

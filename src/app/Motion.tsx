@@ -24,6 +24,8 @@ export function Motion() {
   useEffect(() => setSoundPack(soundPack), [soundPack]);
   const palette = useUI((s) => s.palette);
   useEffect(() => { document.documentElement.dataset.palette = palette; }, [palette]);
+  const deskColor = useUI((s) => s.deskColor);
+  useEffect(() => { document.documentElement.dataset.deskColor = deskColor; }, [deskColor]);
 
   // Swipe sideways on empty space to change tab. Swipe in from the left edge to go back.
   useEffect(() => {

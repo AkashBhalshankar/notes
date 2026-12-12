@@ -20,6 +20,21 @@ export async function createNote(partial: Partial<Note> = {}): Promise<Note> {
   return n;
 }
 
+/** Copy a note with its own copies of any attachments, so deleting one never breaks the other. */
+export async function duplicateNote(src: Note): Promise<Note> {
+  const ids: string[] = [];
+  const copies = [];
+  for (const aid of src.attachmentIds) {
+    const a = await db.attachments.get(aid);
+    if (!a) continue;
+    const id = nanoid(); ids.push(id); copies.push({ ...a, id });
+  }
+  if (copies.length) await db.attachments.bulkAdd(copies);
+  const rest: Partial<Note> = { ...src };
+  for (const k of ['id', 'createdAt', 'updatedAt', 'order'] as const) delete rest[k];
+  return createNote({ ...rest, title: src.title ? `${src.title} (copy)` : '', attachmentIds: ids, pinned: false, home: false, deletedAt: undefined });
+}
+
 export async function updateNote(id: string, patch: Partial<Note>) {
   await db.notes.update(id, { ...patch, updatedAt: Date.now() });
 }

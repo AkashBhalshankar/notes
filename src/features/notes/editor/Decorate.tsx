@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image as ImageIcon, Paintbrush, RotateCw, Type, Smile, SmilePlus, Square, Sticker, Stamp, Tag, type LucideIcon } from 'lucide-react';
+import { Paintbrush, RotateCw, Type, Smile, Sticker, Stamp, type LucideIcon } from 'lucide-react';
 import type { Note } from '../../../db/types';
 import { COVERS, FRAMES, GRADS, MAX_STICKERS, SIZES, TITLE_EMOJI, TITLE_FX, MOOD_EMOJI, PACKS, STAMPS, TAPES } from '../tape';
 
@@ -7,7 +7,7 @@ type Deco = Pick<Note, 'stickers' | 'tape' | 'frame' | 'stamp' | 'mood' | 'cover
 const pill = (on: boolean) => `press rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'is-on border-accent' : 'border-line'}`;
 
 /** Stickers, tape, doodle frame, stamp, mood, cover and the back side of a note. Opens a panel under the options row. */
-const TABS: [string, string, LucideIcon][] = [['stickers', 'Stickers', Smile], ['tape', 'Tape', Tag], ['frame', 'Frame', Square], ['stamp', 'Stamp', Stamp], ['mood', 'Mood', SmilePlus], ['cover', 'Cover', ImageIcon], ['tint', 'Tint', Paintbrush], ['text', 'Text', Type], ['back', 'Back', RotateCw]];
+const TABS: [string, string, LucideIcon][] = [['stickers', 'Stickers and tape', Smile], ['card', 'Card: tint, cover, frame', Paintbrush], ['fun', 'Stamp and mood', Stamp], ['text', 'Text', Type], ['back', 'Back', RotateCw]];
 
 export function Decorate({ open, onOpenChange, value, hasPhoto, onChange }: { open: boolean; onOpenChange: (o: boolean) => void; value: Deco; hasPhoto: boolean; onChange: (p: Partial<Note>) => void }) {
   const [tab, setTab] = useState('stickers');
@@ -52,34 +52,34 @@ export function Decorate({ open, onOpenChange, value, hasPhoto, onChange }: { op
               <button type="submit" className="press rounded-full border border-line px-3 py-1 text-xs font-semibold">Add</button>
             </form>
           </>}
-          {tab === 'tape' && (
-            <div className="flex flex-wrap gap-2">
+          {tab === 'stickers' && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Tape">
               {TAPES.map(([name, css], i) => (
                 <button key={name} type="button" aria-pressed={tape === i} aria-label={`${name} tape`} onClick={() => onChange({ tape: i || undefined })}
                   className="press h-6 w-12 rounded-sm border border-line" style={{ background: css, boxShadow: tape === i ? '0 0 0 2px var(--card), 0 0 0 4px var(--accent)' : undefined }} />
               ))}
             </div>
           )}
-          {tab === 'frame' && (
+          {tab === 'card' && (
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Doodle frame">
               {FRAMES.map(([k, l]) => <button key={l} type="button" role="radio" aria-checked={(value.frame ?? '') === k} onClick={() => onChange({ frame: k || undefined })} className={pill((value.frame ?? '') === k)}>{l}</button>)}
             </div>
           )}
-          {tab === 'stamp' && (
+          {tab === 'fun' && (
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Stamp">
               {STAMPS.map(([k, l]) => <button key={l} type="button" role="radio" aria-checked={(value.stamp ?? '') === k} onClick={() => onChange({ stamp: k || undefined })} className={pill((value.stamp ?? '') === k)}>{l}</button>)}
             </div>
           )}
-          {tab === 'mood' && (
-            <div className="flex gap-1.5" role="radiogroup" aria-label="Mood">
+          {tab === 'fun' && (
+            <div className="mt-3 flex gap-1.5" role="radiogroup" aria-label="Mood">
               {MOOD_EMOJI.map((e, i) => (
                 <button key={e} type="button" role="radio" aria-checked={value.mood === i} aria-label={`Mood ${e}`} onClick={() => onChange({ mood: value.mood === i ? undefined : i })}
                   className={`press grid h-10 w-10 place-items-center rounded-xl text-xl ${value.mood === i ? 'is-on' : 'border border-line'}`}>{e}</button>
               ))}
             </div>
           )}
-          {tab === 'cover' && (
-            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cover">
+          {tab === 'card' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cover">
               <button type="button" role="radio" aria-checked={!value.cover} onClick={() => onChange({ cover: undefined })} className={pill(!value.cover)}>None</button>
               {COVERS.map((c, i) => (
                 <button key={c} type="button" role="radio" aria-checked={value.cover === `g${i}`} aria-label={`Cover ${i + 1}`} onClick={() => onChange({ cover: `g${i}` })}
@@ -88,8 +88,8 @@ export function Decorate({ open, onOpenChange, value, hasPhoto, onChange }: { op
               <button type="button" role="radio" aria-checked={value.cover === 'photo'} disabled={!hasPhoto} onClick={() => onChange({ cover: 'photo' })} className={`${pill(value.cover === 'photo')} disabled:opacity-40`}>First photo</button>
             </div>
           )}
-          {tab === 'tint' && (
-            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Card tint">
+          {tab === 'card' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Card tint">
               <button type="button" role="radio" aria-checked={value.grad === undefined} onClick={() => onChange({ grad: undefined })} className={pill(value.grad === undefined)}>None</button>
               {GRADS.map(([name, css], i) => (
                 <button key={name} type="button" role="radio" aria-checked={value.grad === i} aria-label={`${name} tint`} onClick={() => onChange({ grad: i })}

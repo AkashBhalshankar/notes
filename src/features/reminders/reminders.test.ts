@@ -74,7 +74,8 @@ describe('SNOOZES', () => {
   it('offers 10 min, 1 hr and tomorrow 9 am', () => {
     expect(SNOOZES.map((s) => s.label)).toEqual(['10 min', '1 hr', 'Tomorrow']);
     expect(SNOOZES[0].ms()).toBe(600_000);
-    const t = new Date(Date.now() + SNOOZES[2].ms());
+    const ms = SNOOZES[2].ms(); // read first, so the clock can only move forward between the two reads
+    const t = new Date(Date.now() + ms);
     expect(t.getHours()).toBe(9);
     expect(SNOOZES[2].ms()).toBeGreaterThan(0);
   });

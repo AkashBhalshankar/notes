@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 import { useAttachmentUrl } from '../media/useAttachmentUrl';
 import { getTemplate } from '../templates/store';
 import { formatINR } from '../../lib/format';
-import { Archive, Bell, CheckSquare, Lock, MoreHorizontal, Pin, RotateCw, Square, Trash2 } from 'lucide-react';
+import { Archive, Bell, CheckSquare, GripVertical, Lock, MoreHorizontal, Pin, RotateCw, Square, Trash2 } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { useDrag } from './dragDrop';
 import { COVERS, GRADS, MOOD_EMOJI, TAPES } from './tape';
@@ -31,12 +31,28 @@ interface Props {
   onSwipe?: (n: Note) => void; onSwipePin?: (n: Note) => void; onMenu?: (n: Note, el: HTMLElement) => void;
 }
 
+/** Cards that have already appeared once. When a delete or reorder moves a card to another column it remounts, and it must not fade in again. */
+const SEEN = new Set<string>();
+
 export function NoteCard(p: Props) {
   const { note: n } = p;
   const reduce = useReducedMotion();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: n.id, disabled: !p.sortable || p.selecting,
   });
+  useEffect(() => { SEEN.add(n.id); }, [n.id]);
+  const [pinPop, setPinPop] = useState(false);
+  const wasPinned = useRef(n.pinned);
+  useEffect(() => {
+    if (!wasPinned.current && n.pinned) { setPinPop(true); const t = window.setTimeout(() => setPinPop(false), 650); wasPinned.current = n.pinned; return () => window.clearTimeout(t); }
+    wasPinned.current = n.pinned;
+  }, [n.pinned]);
+  const [settle, setSettle] = useState(false);
+  const wasDragging = useRef(false);
+  useEffect(() => {
+    if (wasDragging.current && !isDragging) { setSettle(true); const t = window.setTimeout(() => setSettle(false), 380); return () => window.clearTimeout(t); }
+    wasDragging.current = isDragging;
+  }, [isDragging]);
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
   const passed = useRef(false);
@@ -136,7 +152,7 @@ export function NoteCard(p: Props) {
   const emptyCard = !n.title && !preview && !items.length && !thumb && !n.locked && !lines.length;
 
   return (
-    <div ref={setNodeRef} style={style} className="relative" {...attributes} {...(p.sortable && !p.selecting ? listeners : {})}>
+    <div ref={setNodeRef} style={style} className="relative" {...(p.sortable && !p.selecting ? { onMouseDown: listeners?.onMouseDown as React.MouseEventHandler | undefined } : attributes)}>
       {dx !== 0 && (
         <div aria-hidden className={`absolute inset-x-0 bottom-3 top-0 flex items-center rounded-2xl px-5 text-onaccent ${dx < 0 ? 'justify-end' : 'justify-start'}`}
           style={{ background: 'var(--accent)', opacity: Math.min(1, Math.abs(dx) / 90) }}>
@@ -148,8 +164,13 @@ export function NoteCard(p: Props) {
           <Trash2 size={22} style={{ transform: `scale(${dy > 110 ? 1.3 : 1})`, transition: 'transform .15s' }} />
         </div>
       )}
+      {p.sortable && !p.selecting && (
+        <button type="button" ref={setActivatorNodeRef} aria-label="Drag to reorder" title="Drag to reorder" {...attributes} {...listeners}
+          onClick={(e) => e.stopPropagation()} style={{ touchAction: 'none' }}
+          className="drag-grip absolute left-1 top-1 z-10 grid h-7 w-7 cursor-grab place-items-center rounded-full bg-card/80 text-muted shadow-sm active:cursor-grabbing"><GripVertical size={16} aria-hidden /></button>
+      )}
       <m.article ref={cardRef} layout={reduce || dx || dy || isDragging ? false : 'position'}
-        initial={reduce ? false : { opacity: 0, y: 12 }}
+        initial={reduce || SEEN.has(n.id) ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: dy, x: dx, scale: dy ? Math.max(0.8, 1 - dy / 700) : isDragging || lifted ? 1.04 : 1, rotate: isDragging ? 1.2 : 0 }}
         whileHover={reduce || p.selecting ? undefined : { y: -2 }}
         whileTap={reduce ? undefined : { scale: 0.97 }}
@@ -157,7 +178,7 @@ export function NoteCard(p: Props) {
         style={{ ...noteTint(n), ...(n.grad !== undefined && !n.locked && GRADS[n.grad] ? { backgroundImage: GRADS[n.grad][1] } : null), '--i': Math.min(p.index, 8), '--tilt': tilt, '--age': age, '--tape': n.tape ? TAPES[n.tape]?.[1] : undefined, opacity: isDragging ? 0.9 : undefined } as CSSProperties}
         className={`relative mb-3 cursor-pointer select-none rounded-2xl border border-line p-3 f-${n.font} ${
           isDragging || lifted ? 'shadow-2xl' : 'shadow-sm'} transition-[box-shadow,transform] duration-200 ${p.selected ? 'ring-2 ring-accent' : ''} ${held || armedUi ? 'holding' : ''} ${fresh ? 'stick-in' : ''} ${restoredNow ? 'unfold-in' : ''}`}
-        data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-trash={n.deletedAt !== undefined ? (left <= 3 ? 'last' : '') : undefined} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined} data-size={n.size && !p.compact ? n.size : undefined}
+        data-pinpop={pinPop ? '' : undefined} data-settle={settle ? '' : undefined} data-lifted={isDragging || lifted ? '' : undefined} data-note-id={n.id} data-trash={n.deletedAt !== undefined ? (left <= 3 ? 'last' : '') : undefined} data-paper={n.paper !== 'plain' && n.paper !== 'ruled' ? n.paper : undefined} data-frame={n.frame} data-extra={(n.stamp || n.mood !== undefined) && !p.compact ? '' : undefined} data-flipped={flipped ? '' : undefined} data-size={n.size && !p.compact ? n.size : undefined}
         onClick={(e) => { if (p.selecting) { p.onToggleSelect(n.id); return; } setOpenFrom(e.currentTarget.getBoundingClientRect()); p.onOpen(n); }}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
         onMouseEnter={(e) => { if (!matchMedia('(hover: hover)').matches || p.compact || p.selecting || n.locked || n.text.length < 120) return; const r = e.currentTarget.getBoundingClientRect(); peekTimer.current = window.setTimeout(() => setPeek({ x: Math.min(r.right + 8, window.innerWidth - 320), y: Math.max(8, Math.min(r.top, window.innerHeight - 280)) }), 700); }}

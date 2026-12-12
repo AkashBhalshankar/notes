@@ -22,7 +22,7 @@ export function NoteGrid(p: Props) {
   const { ref, cols } = useColumns(p.list);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 420, tolerance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { distance: 4 } }), // only the grip starts a drag, so no hold delay
   );
   const columns = useMemo(() => {
     const out: { note: Note; index: number }[][] = Array.from({ length: cols }, () => []);
@@ -33,9 +33,7 @@ export function NoteGrid(p: Props) {
   const drag = useDrag;
   const onDragStart = (e: DragStartEvent) => drag.getState().set({ id: String(e.active.id), over: null });
   const onDragMove = (e: DragMoveEvent) => {
-    let t = targetAt(pointerOf(e));
-    // Pull a card well below where it started, mostly straight down, and it is a delete.
-    if (!t && p.onTrash && e.delta.y > 120 && Math.abs(e.delta.x) < e.delta.y * 0.5) t = { kind: 'bin' };
+    const t = targetAt(pointerOf(e)); // only a real drop zone counts, so dragging down to reorder never deletes
     const cur = drag.getState().over;
     if (JSON.stringify(t) !== JSON.stringify(cur)) drag.getState().set({ over: t });
   };

@@ -5,6 +5,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { addNotebook, deleteNotebook, moveNotebook, renameNotebook } from '../db/queries';
 import { buildBackup, download, parseBackup, restoreBackup, stamp } from '../features/backup/backup';
+import { decryptText, encryptText, isEncrypted } from '../features/backup/crypto';
+import { OPEN_SHORTCUTS } from './ShortcutsSheet';
 import { isIOS, isStandalone, promptInstall, usePWA } from '../features/pwa/pwa';
 import { DEFAULT_CATEGORIES, loadCategories, saveCategories } from '../features/today/categories';
 import type { Category } from '../db/types';
@@ -63,6 +65,7 @@ export function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [pass, setPass] = useState('');
 
   useEffect(() => {
     navigator.storage?.estimate?.().then((e) => e.quota && setUsage({ used: e.usage ?? 0, quota: e.quota })).catch(() => {});
@@ -71,7 +74,9 @@ export function SettingsScreen() {
   const doBackup = async () => {
     setBusy(true);
     try {
-      download(`notes-backup-${stamp()}.json`, JSON.stringify(await buildBackup()), 'application/json');
+      const json = JSON.stringify(await buildBackup());
+      if (pass && pass.length < 6) { ui.showToast('Use a passphrase of at least 6 characters'); setBusy(false); return; }
+      download(`notes-backup-${stamp()}.json`, pass ? await encryptText(json, pass) : json, 'application/json');
       ui.setPref('lastBackupAt', Date.now());
       ui.showToast('Backup saved to your downloads');
     } catch { ui.showToast('Backup failed'); }
@@ -80,7 +85,12 @@ export function SettingsScreen() {
   const doRestore = async (f: File) => {
     setBusy(true);
     try {
-      const r = await restoreBackup(parseBackup(await f.text()));
+      let text = await f.text();
+      if (isEncrypted(text)) {
+        if (!pass) { ui.showToast('This backup is encrypted. Type its passphrase first, then pick the file again.'); setBusy(false); if (file.current) file.current.value = ''; return; }
+        text = await decryptText(text, pass);
+      }
+      const r = await restoreBackup(parseBackup(text));
       await loadPrefs();
       ui.showToast(`Restored: ${r.added} new, ${r.updated} updated, ${r.skipped} unchanged`);
     } catch (e) { ui.showToast((e as Error).message || 'Restore failed'); }
@@ -107,6 +117,21 @@ export function SettingsScreen() {
           )}
         </Section>
       )}
+
+      <Section title="Backup">
+        <p className="pt-3 text-sm text-muted">Your notes live only on this device. Last backup: {last}.</p>
+        <label className="block pt-3 text-sm">Passphrase (optional)
+          <input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Encrypts the backup file" className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm" />
+        </label>
+        <p className="pt-1 text-xs text-muted">Leave empty for a plain file. If you forget the passphrase, an encrypted backup cannot be opened.</p>
+        <div className="flex gap-2 py-3">
+          <button disabled={busy} onClick={() => void doBackup()} className="rounded-lg bg-accent px-4 py-2 text-sm text-onaccent disabled:opacity-50">Back up now</button>
+          <button disabled={busy} onClick={() => file.current?.click()} className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-50">Restore from file</button>
+          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void doRestore(e.target.files[0])} />
+        </div>
+        <Row label="Weekly backup reminder"><input type="checkbox" checked={ui.backupReminder} onChange={(e) => ui.setPref('backupReminder', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <p className="pb-3 text-xs text-muted">Restore merges with your current notes. Nothing is duplicated, and newer edits win.</p>
+      </Section>
 
       <Section title="Appearance">
         <div className="py-3" aria-label="Preview">
@@ -140,6 +165,13 @@ export function SettingsScreen() {
         <Row label="High contrast"><input type="checkbox" aria-label="High contrast" checked={ui.contrast} onChange={(e) => ui.setPref('contrast', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Sounds"><input type="checkbox" aria-label="Sounds" checked={ui.sounds} onChange={(e) => ui.setPref('sounds', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <div className="row py-3">
+          <p className="mb-2">Desk colour <span className="text-xs text-muted">(Sticky look)</span></p>
+          <div role="radiogroup" aria-label="Desk colour" className="flex flex-wrap gap-2.5">
+            {([['sky', 'Cream', '#fffbea'], ['mint', 'Mint', '#e8f5ee'], ['blush', 'Blush', '#fbeef0'], ['lilac', 'Lilac', '#f1ecfb'], ['sand', 'Sand', '#f3efe8'], ['slate', 'Slate', '#e9edf2'], ['graphite', 'Graphite', 'linear-gradient(135deg,#e6e8ec 50%,#16181d 50%)'], ['midnight', 'Midnight', 'linear-gradient(135deg,#e3e9f7 50%,#0f1424 50%)']] as const).map(([k, name, bg]) => (
+              <button key={k} type="button" role="radio" aria-checked={ui.deskColor === k} aria-label={name} title={name} onClick={() => ui.setPref('deskColor', k)} className="palette-dot press" style={{ background: bg }} />
+            ))}
+          </div>
+        </div>        <div className="row py-3">
           <p className="mb-2">Colour palette</p>
           <div role="radiogroup" aria-label="Colour palette" className="flex flex-wrap gap-2.5">
             {([['default', 'Original', 'conic-gradient(#ffe86a, #ffbfe3, #b9f3c8, #b8e0ff, #ffe86a)'], ['sunset', 'Sunset', 'linear-gradient(135deg,#ffd8a8,#ff9fb8)'], ['ocean', 'Ocean', 'linear-gradient(135deg,#cdeeff,#5fc0f0)'],
@@ -160,7 +192,7 @@ export function SettingsScreen() {
 
       <Section title="Trophies" fold><Trophies /></Section>
 
-      <Section title="Editor">
+      <Section title="Editor" fold>
         <Row label="Panic cover" hint="Touch the screen with three fingers and a plain calculator covers your notes. Press and hold the display to come back"><input type="checkbox" aria-label="Panic cover" checked={ui.panic} onChange={(e) => ui.setPref('panic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Heading suggestion after Enter"><input type="checkbox" checked={ui.headingPopup} onChange={(e) => ui.setPref('headingPopup', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Hindi and Telugu typing" hint="Fonts download the first time you turn this on"><input type="checkbox" checked={ui.indic} onChange={(e) => ui.setPref('indic', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
@@ -170,15 +202,8 @@ export function SettingsScreen() {
         <Row label="Vibration feedback" hint="Android Chrome only"><input type="checkbox" checked={ui.haptics} onChange={(e) => ui.setPref('haptics', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
       </Section>
 
-      <Section title="Backup">
-        <p className="pt-3 text-sm text-muted">Your notes live only on this device. Last backup: {last}.</p>
-        <div className="flex gap-2 py-3">
-          <button disabled={busy} onClick={() => void doBackup()} className="rounded-lg bg-accent px-4 py-2 text-sm text-onaccent disabled:opacity-50">Back up now</button>
-          <button disabled={busy} onClick={() => file.current?.click()} className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-50">Restore from file</button>
-          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void doRestore(e.target.files[0])} />
-        </div>
-        <Row label="Weekly backup reminder"><input type="checkbox" checked={ui.backupReminder} onChange={(e) => ui.setPref('backupReminder', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
-        <p className="pb-3 text-xs text-muted">Restore merges with your current notes. Nothing is duplicated, and newer edits win.</p>
+      <Section title="Keyboard" fold>
+        <div className="flex items-center justify-between py-3 text-sm"><span>Shortcuts cheat sheet (press ? anywhere)</span><button className="rounded-lg border border-line px-3 py-1.5" onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS))}>Show</button></div>
       </Section>
 
       <Section title="Notebooks" fold>

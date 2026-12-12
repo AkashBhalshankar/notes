@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowLeft, Bell, Link2 as LinkIcon, MapPin, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, X, Plus, SlidersHorizontal, StickyNote, Trash2, Type } from 'lucide-react';
+import { Archive, ArrowLeft, Bell, Link2 as LinkIcon, MapPin, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, Share2, X, Plus, SlidersHorizontal, StickyNote, Trash2, Type } from 'lucide-react';
+import { GRADS, MOOD_EMOJI, TAPES } from '../tape';
+import { paperPlane } from '../../../lib/paperFx';
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -464,6 +466,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     >
       <header className="editor-head flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
         <IconButton label="Close editor" onClick={() => void close()}><ArrowLeft size={20} aria-hidden /></IconButton>
+        {ui.emoji && <span aria-hidden className="select-none pl-1 text-2xl leading-none">{ui.emoji}</span>}
         <input
           aria-label="Title" value={ui.title} placeholder="Title" onChange={(e) => patch({ title: e.target.value })}
           className={`min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none f-${ui.font} ${ui.titleFx ? `fx-${ui.titleFx}` : ''}`}
@@ -472,18 +475,15 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         <IconButton label={focusMode ? 'Leave focus mode' : 'Focus mode'} active={focusMode} onClick={() => setFocusMode(!focusMode)}>{focusMode ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}</IconButton>
         <IconButton label={draft.current.archived ? 'Unarchive' : 'Archive'} onClick={() => void act('archive')}><Archive size={18} aria-hidden /></IconButton>
         <IconButton label="Move to trash" onClick={() => void act('trash')}><Trash2 size={16} strokeWidth={1.5} aria-hidden /></IconButton>
+        <IconButton label="Share and export" onClick={() => setShareSheet(true)}><Share2 size={18} aria-hidden /></IconButton>
         <div className="relative">
           <IconButton label="More" onClick={() => setMenu((m) => !m)} active={menu}><MoreHorizontal size={20} aria-hidden /></IconButton>
           {menu && (
             <div role="menu" className="absolute right-0 top-11 z-10 max-h-[70dvh] w-52 overflow-y-auto rounded-xl border border-line bg-card text-sm shadow-md" onMouseLeave={() => setMenu(false)}>
               {[
+                ['#Organise', () => {}],
                 [ui.pinned ? 'Unpin' : 'Pin to top', () => patch({ pinned: !ui.pinned })],
                 [ui.home ? 'Remove from Home' : 'Add to Home', () => patch({ home: !ui.home })],
-                ['Take photo', () => camRef.current?.click()],
-                ['Add image', () => galRef.current?.click()],
-                ['Sketch', () => setSketch(true)],
-                [voice ? 'Stop voice typing' : 'Voice typing', () => (voice ? session.current?.stop() : beginVoice('text'))],
-                ['Voice to checklist', () => beginVoice('list')],
                 [ui.remindAt ? 'Edit reminder' : 'Reminder', () => setRemModal(true)],
                 ...(initial.templateId === 'study' && !ui.locked ? [['Revision reminders (1, 3, 7 days)', () => {
                   const [first, ...rest] = spacedTimes();
@@ -494,12 +494,22 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
                 [ui.locked ? 'Remove lock' : 'Lock with PIN', () => {
                   if (ui.locked) { lockRef.current = null; patch({ locked: false }); showToast('Lock removed'); } else setPinSetup(true);
                 }],
+                ['#Add', () => {}],
+                ['Take photo', () => camRef.current?.click()],
+                ['Add image', () => galRef.current?.click()],
+                ['Sketch', () => setSketch(true)],
+                [voice ? 'Stop voice typing' : 'Voice typing', () => (voice ? session.current?.stop() : beginVoice('text'))],
+                ['Voice to checklist', () => beginVoice('list')],
+                ['#View', () => {}],
+                ['Reading mode', () => setReading(true)],
+                ['Word count', () => { const w = (editor?.getText() ?? '').trim().split(/\s+/).filter(Boolean).length; showToast(`${w} word${w === 1 ? '' : 's'} · about ${Math.max(1, Math.round(w / 200))} min read`); }],
+                ...(!ui.locked ? [['Version history', async () => { await flush(); setHistModal(true); }] as [string, () => void]] : []),
+                ['#Copy', () => {}],
                 ['Copy as text', async () => showToast((await copyText(draft.current.text)) ? 'Copied' : 'Copy failed')],
                 ['Copy with formatting', async () => showToast((await copyText(draft.current.text, draft.current.html)) ? 'Copied' : 'Copy failed')],
-                ['Reading mode', () => setReading(true)],
-                ...(!ui.locked ? [['Version history', async () => { await flush(); setHistModal(true); }] as [string, () => void]] : []),
-                ['Share and export…', () => setShareSheet(true)],
-              ].map(([label, fn]) => (
+              ].map(([label, fn]) => (label as string).startsWith('#') ? (
+                <p key={label as string} className="border-t border-line px-4 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted first:border-t-0">{(label as string).slice(1)}</p>
+              ) : (
                 <button key={label as string} className="block w-full px-4 py-3 text-left hover:bg-accent/10"
                   onClick={() => { void (fn as () => void)(); setMenu(false); }}>{label as string}</button>
               ))}
@@ -555,6 +565,19 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           className="w-20 bg-transparent text-xs outline-none placeholder:text-muted" />
       </div>
 
+      {(!!ui.stickers?.length || ui.tape || ui.stamp || ui.mood !== undefined || ui.grad !== undefined || ui.frame) && !focusMode && (
+        <button type="button" aria-label="Edit decorations" title="Edit decorations" onClick={() => { if (!optsOpen) toggleOpts(); setDecoOpen(true); }}
+          className="deco-strip mx-3 mb-1 flex items-center gap-3 overflow-hidden rounded-xl border border-line px-3 py-2 text-left"
+          style={ui.grad !== undefined && GRADS[ui.grad] ? { backgroundImage: GRADS[ui.grad][1] } : undefined}>
+          {ui.tape ? <span aria-hidden className="h-4 w-14 shrink-0 rounded-sm border border-line" style={{ background: TAPES[ui.tape]?.[1], rotate: '-3deg' }} /> : null}
+          <span aria-hidden className="flex items-center gap-1.5 text-3xl leading-none">
+            {ui.stickers?.map((s, i) => <span key={s} style={{ rotate: `${(i % 3 - 1) * 8}deg` }}>{s}</span>)}
+          </span>
+          {ui.mood !== undefined && <span aria-hidden className="text-2xl leading-none">{MOOD_EMOJI[ui.mood]}</span>}
+          {ui.stamp && <span aria-hidden className={`ink-stamp ${ui.stamp}`} style={{ position: 'static', rotate: '-4deg' }}>{ui.stamp.toUpperCase()}</span>}
+          <span className="ml-auto text-xs text-muted">Edit</span>
+        </button>
+      )}
       <div onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onClick={(e) => { const a = (e.target as HTMLElement).closest('a[data-note-id]'); if (a) { e.preventDefault(); void goNote(a.getAttribute('data-note-id')!); } }} className={`editor flex-1 overflow-y-auto px-4 pb-2 pt-0 text-base paper-${ui.paper} f-${ui.font}`} data-size={ui.size}>
         {editor && (
           <BubbleMenu editor={editor} tippyOptions={{ duration: 120 }} className="flex overflow-hidden rounded-lg border border-line bg-card text-sm shadow-md">
@@ -600,12 +623,14 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       {shareSheet && (
         <ActionSheet title="Share and export" onClose={() => setShareSheet(false)} actions={[
           { label: 'Send to an app', run: async () => {
+            paperPlane();
             const r = await shareNote(draft.current.title, `${draft.current.title}\n\n${draft.current.text}`.trim());
             if (r === 'copied') showToast('Copied to clipboard');
             if (r === 'failed') showToast('Sharing is not available');
           } },
           { label: 'Share as image', run: async () => {
             if (ui.locked) return showToast('Unlock the note to share it');
+            paperPlane();
             try { await shareNoteImage(draft.current); } catch { showToast('Could not make the image'); }
           } },
           { label: 'Export as PDF', run: async () => { showToast('Preparing PDF…'); try { await exportPdf(draft.current); } catch { showToast('PDF export failed'); } } },
