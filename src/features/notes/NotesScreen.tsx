@@ -10,6 +10,7 @@ import {
   bulkUpdate, createNote, deleteForever, duplicateNote, emptyTrash, moveToTrash, restoreFromTrash, saveOrder, setArchived,
 } from '../../db/queries';
 import type { Note } from '../../db/types';
+import { MicButton } from '../../components/MicButton';
 import { Chip, COLORS, DropPill, EmptyState, IconButton, NotebookIcon, NotesSkeleton } from '../../components/ui';
 import { useUI } from '../../app/store';
 import { haptic } from '../../lib/haptics';
@@ -247,12 +248,15 @@ export function NotesScreen({ view }: { view: View }) {
         </div>
       ) : (
         <div className="sticky top-[calc(env(safe-area-inset-top)+3rem)] z-10 space-y-2 bg-bg/80 px-3 pb-2 pt-1 backdrop-blur-sm">
+          <div className="relative">
           <input
             id="search" type="search" aria-label="Search notes" placeholder="Find a note  ( / )" value={ui.query}
             onChange={(e) => ui.setQuery(e.target.value)}
             onFocus={() => setSearchOpen(true)} onBlur={() => { setSearchOpen(false); rememberSearch(ui.query); }}
-            className="w-full rounded-xl border border-line bg-card px-4 py-2.5 outline-none transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]"
+            className="w-full rounded-xl border border-line bg-card py-2.5 pl-4 pr-12 outline-none transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_22%,transparent)]"
           />
+            <MicButton label="Search by voice" className="absolute right-1.5 top-1/2 -translate-y-1/2" onText={(x) => ui.setQuery(x)} />
+          </div>
           {searchOpen && !ui.query && <SearchPanel tags={tags} onPick={(q) => ui.setQuery(q)} onTag={(t) => ui.setTag(t)} />}
           <div className="chip-row flex items-center gap-2 overflow-x-auto" aria-label="Filters">
             <DropPill label="Sort notes" value={ui.sort} onChange={(k) => ui.setPref('sort', k as SortKey)}

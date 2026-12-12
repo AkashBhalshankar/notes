@@ -3,7 +3,7 @@ import type { Category } from '../../db/types';
 import { formatINR } from '../../lib/format';
 import { categorize, OTHER } from './categories';
 
-export type QuickKind = 'expense' | 'reminder' | 'list' | 'bill' | 'lent' | 'note';
+export type QuickKind = 'expense' | 'reminder' | 'list' | 'bill' | 'lent' | 'note' | 'birthday';
 export interface QuickResult {
   kind: QuickKind;
   label: string;          // preview chip text
@@ -13,6 +13,7 @@ export interface QuickResult {
   fields?: Record<string, unknown>;
   remindAt?: number;
   items?: string[];
+  birthday?: { name: string; date: string; noYear: boolean };
 }
 
 const AMT = String.raw`(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?`;
@@ -91,6 +92,18 @@ export function parseDueDate(input: string, now: Date): Date | undefined {
   return undefined;
 }
 
+/** "12 mar", "mar 12", "12th march 1995". Without a year the birthday repeats from no fixed year. */
+export function parseBirthDate(input: string): { date: string; noYear: boolean } | undefined {
+  const s = input.trim().toLowerCase().replace(/,/g, '');
+  const mon = MONTHS.join('|');
+  const dm = s.match(new RegExp(String.raw`^(\d{1,2})(?:st|nd|rd|th)?\s+(${mon})[a-z]*(?:\s+(\d{4}))?$`));
+  const md = s.match(new RegExp(String.raw`^(${mon})[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$`));
+  const day = +(dm ? dm[1] : md?.[2] ?? 0), month = MONTHS.indexOf(dm ? dm[2] : md?.[1] ?? ''), year = dm ? dm[3] : md?.[3];
+  if (!(dm || md) || day < 1 || day > 31 || month < 0) return undefined;
+  const y = year ? +year : 2000;
+  return { date: isoDay(new Date(y, month, day)), noYear: !year };
+}
+
 const taskListHtml = (items: string[]) =>
   items.map((t) => `<li data-type="taskItem" data-checked="false"><p>${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p></li>`).join('');
 export const checklistHtml = (items: string[]) => `<ul data-type="taskList">${taskListHtml(items)}</ul>`;
@@ -99,6 +112,14 @@ export function parseQuick(raw: string, cats: Category[], now = new Date()): Qui
   const input = raw.trim().replace(/\s+/g, ' ');
   if (!input) return null;
   let m: RegExpMatchArray | null;
+
+  // Riya's birthday 12 mar   |   birthday Riya 12 mar 1995
+  const bd = input.match(/^(.+?)(?:'s|’s|s')?\s+(?:birthday|bday|b'day)\s+(?:on\s+)?(.+)$/i) ?? input.match(/^(?:birthday|bday)\s+(?:of\s+|for\s+)?(.+?)\s+(?:on\s+)?(\d.*|[a-z]{3,9}\s+\d.*)$/i);
+  const bdate = bd ? parseBirthDate(bd[2]) : undefined;
+  if (bd && bdate) {
+    const name = cap(bd[1].trim());
+    return { kind: 'birthday', title: name, text: input, label: `${name}'s birthday, ${format(new Date(bdate.date + 'T00:00'), 'd MMM')}`, birthday: { name, ...bdate } };
+  }
 
   // lent 500 to Ravi / borrowed 300 from Amit
   if ((m = input.match(new RegExp(String.raw`^(lent|lend|gave|borrowed|borrow)\s+${AMT}\s+(?:to|from)\s+(.+)$`, 'i')))) {

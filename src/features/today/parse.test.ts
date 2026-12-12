@@ -6,6 +6,19 @@ const now = new Date(2025, 11, 10, 14, 0);
 const hm = (t?: number) => (t ? new Date(t).toTimeString().slice(0, 5) : undefined);
 const day = (t?: number) => (t ? new Date(t).getDate() : undefined);
 
+describe('birthday quick-add', () => {
+  it("Riya's birthday 12 mar", () => {
+    const r = parseQuick("Riya's birthday 12 mar", C, now)!;
+    expect(r).toMatchObject({ kind: 'birthday', label: "Riya's birthday, 12 Mar", birthday: { name: 'Riya', date: '2000-03-12', noYear: true } });
+  });
+  it('birthday Amit 5th june 1995 keeps the year', () => {
+    expect(parseQuick('birthday Amit 5th june 1995', C, now)!.birthday).toEqual({ name: 'Amit', date: '1995-06-05', noYear: false });
+  });
+  it('an ordinary sentence stays a note', () => {
+    expect(parseQuick('plan the birthday party', C, now)!.kind).toBe('note');
+  });
+});
+
 describe('parseQuick rules', () => {
   it('expense: spent 250 on lunch', () => {
     const r = parseQuick('spent 250 on lunch', C, now)!;

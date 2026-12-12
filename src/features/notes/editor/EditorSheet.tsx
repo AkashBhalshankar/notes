@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowLeft, Bell, Link2 as LinkIcon, MapPin, Maximize2, Minimize2, Check, ChevronDown, MoreHorizontal, Share2, X, Plus, SlidersHorizontal, StickyNote, Trash2, Type } from 'lucide-react';
+import { Archive, ArrowLeft, Bell, Link2 as LinkIcon, MapPin, Maximize2, Mic, Minimize2, Check, ChevronDown, MoreHorizontal, Share2, X, Plus, SlidersHorizontal, StickyNote, Trash2, Type } from 'lucide-react';
 import { GRADS, MOOD_EMOJI, TAPES } from '../tape';
 import { paperPlane } from '../../../lib/paperFx';
 import { EditorContent, useEditor, BubbleMenu } from '@tiptap/react';
@@ -38,6 +38,7 @@ import { ReminderModal } from '../../reminders/ReminderModal';
 import { compressImage, addAttachment, removeAttachment } from '../../media/images';
 import { useAttachmentUrl } from '../../media/useAttachmentUrl';
 import { ImageViewer } from '../../media/ImageViewer';
+import { MicButton } from '../../../components/MicButton';
 import { speechSupported, splitSpoken, startSpeech, type Session } from '../../media/speech';
 import { Modal } from '../../../components/ui';
 import { format } from 'date-fns';
@@ -407,6 +408,16 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const insertSpoken = (mode: 'text' | 'list', t: string) => {
     const ed = editorRef.current;
     if (!ed || !t) return;
+    // Spoken commands at the start of a phrase: "title buy groceries", "tag work and home". Anything else is typed into the note.
+    const cmd = t.match(/^(title|tags?|hashtags?)[\s,:]+(.+)$/i);
+    if (cmd) {
+      const body = cmd[2].trim().replace(/[.!?]$/, '');
+      if (/^title$/i.test(cmd[1])) { patch({ title: body.replace(/^./, (ch) => ch.toUpperCase()) }); haptic(8); return; }
+      const have = draft.current.tags ?? [];
+      const add = body.split(/,|\band\b/i).map((x) => x.trim().replace(/^#/, '').replace(/\s+/g, '-').toLowerCase()).filter((x) => x && !have.includes(x));
+      if (add.length) { patch({ tags: [...have, ...add] }); haptic(8); showToast('Tagged ' + add.map((x) => '#' + x).join(' ')); }
+      return;
+    }
     if (mode === 'text') { ed.chain().focus().insertContent(t + ' ').run(); return; }
     const items = splitSpoken(t).map((x) => ({ type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: x }] }] }));
     if (items.length) ed.chain().focus().insertContent(ed.isActive('taskList') ? items : { type: 'taskList', content: items }).run();
@@ -563,6 +574,8 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagInput); } }}
           onBlur={() => tagInput && addTag(tagInput)}
           className="w-20 bg-transparent text-xs outline-none placeholder:text-muted" />
+        <MicButton label="Speak the title" text="Title" onText={(x) => patch({ title: x.replace(/^title[\s,:]+/i, '').replace(/[.!?]$/, '').replace(/^./, (ch) => ch.toUpperCase()) })} />
+        <MicButton label="Speak tags" text="Tags" onText={(x) => { for (const tg of x.split(/,|\band\b/i)) { const v = tg.trim().replace(/^#/, '').replace(/\s+/g, '-').toLowerCase().replace(/[.!?]$/, ''); if (v && !(draft.current.tags ?? []).includes(v)) patch({ tags: [...(draft.current.tags ?? []), v] }); } }} />
       </div>
 
       {(!!ui.stickers?.length || ui.tape || ui.stamp || ui.mood !== undefined || ui.grad !== undefined || ui.frame) && !focusMode && (
@@ -644,6 +657,12 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         <div className="flex gap-2 overflow-x-auto border-t border-line px-3 py-2" aria-label="Attachments">
           {atts.map((id, i) => <Thumb key={id} id={id} onClick={() => setViewer(i)} />)}
         </div>
+      )}
+      {!voice && editor && !focusMode && (
+        <button type="button" aria-label="Speak to type" title="Speak to type" onMouseDown={(e) => e.preventDefault()} onClick={() => beginVoice('text')}
+          className="mic-fab press fixed bottom-28 right-4 z-[65] flex items-center gap-1.5 rounded-full py-2.5 pl-3 pr-4 text-sm font-semibold text-white">
+          <Mic size={18} aria-hidden />Speak
+        </button>
       )}
       {voice && (
         <div className="fixed inset-x-0 bottom-28 z-[65] flex justify-center">

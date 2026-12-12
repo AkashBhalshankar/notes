@@ -112,7 +112,11 @@ export function CalendarScreen() {
           );
         })}
       </div>
-      <h2 className="mb-1.5 mt-5 text-xs font-semibold text-muted">{format(new Date(sel + 'T00:00'), 'EEEE, d MMMM')}</h2>
+      <h2 className="mt-5 mb-2 text-xs font-semibold text-muted">{format(new Date(sel + 'T00:00'), 'EEEE, d MMMM')}</h2>
+      <div className="mb-3 flex gap-2" aria-label={`Add on ${sel}`}>
+        <button onClick={() => setSheet({ type: 'birthday' })} className="tint press flex flex-1 items-center justify-center gap-1.5 py-2 text-sm font-medium text-accent"><Cake size={15} aria-hidden />Add birthday</button>
+        <button onClick={() => setSheet({ type: 'plan' })} className="tint press flex flex-1 items-center justify-center gap-1.5 py-2 text-sm font-medium text-accent"><CalendarPlus size={15} aria-hidden />Add plan</button>
+      </div>
       {list.length + dlist.length + (holidays[sel]?.length ?? 0) === 0 ? <p className="text-sm text-muted">Nothing dated on this day.</p> : (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
           {(holidays[sel] ?? []).map((h) => (

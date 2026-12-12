@@ -32,6 +32,7 @@ const TripsScreen = lazy(() => import('../features/trips/TripsScreen').then((m) 
 const HomeScreen = lazy(() => import('../features/home/HomeScreen').then((m) => ({ default: m.HomeScreen })));
 const GrowthScreen = lazy(() => import('../features/growth/GrowthScreen').then((m) => ({ default: m.GrowthScreen })));
 const ShopScreen = lazy(() => import('../features/shop/ShopScreen').then((m) => ({ default: m.ShopScreen })));
+const PrivacyScreen = lazy(() => import('./PrivacyScreen'));
 const WorkScreen = lazy(() => import('../features/work/WorkScreen').then((m) => ({ default: m.WorkScreen })));
 import { useSpendAlert } from '../features/money/alert';
 import { useNudges } from '../features/work/data';
@@ -74,6 +75,7 @@ function Shell() {
   const [fab, setFab] = useState(false);
   const [fabMenu, setFabMenu] = useState(false);
   const [planSheet, setPlanSheet] = useState(false);
+  const [bdaySheet, setBdaySheet] = useState(false);
   useTemplateSync();
   // Warm the editor chunk once the app is idle so the first note opens instantly.
   useEffect(() => {
@@ -274,6 +276,7 @@ function Shell() {
         <Route path="/growth" element={<GrowthScreen />} />
         <Route path="/shop" element={<ShopScreen />} />
         <Route path="/templates" element={<TemplatesScreen />} />
+        <Route path="/privacy" element={<PrivacyScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="/trash" element={<NotesScreen view="trash" />} />
         <Route path="*" element={<NotesScreen view="notes" />} />
@@ -294,11 +297,12 @@ function Shell() {
         </div>
       </nav>
 
-      {!editingId && <FabMenu open={fabMenu} setOpen={setFabMenu} onPads={() => setFab(true)} onPlan={() => setPlanSheet(true)} />}
+      {!editingId && <FabMenu open={fabMenu} setOpen={setFabMenu} onPads={() => setFab(true)} onPlan={() => setPlanSheet(true)} onBirthday={() => setBdaySheet(true)} />}
 
       <ErrorBoundary label="The editor hit a problem." onReset={() => openEditor(undefined)}><Suspense fallback={null}><AnimatePresence>{editingId && <EditorSheet key={editingId} id={editingId} onClose={() => openEditor(undefined)} />}</AnimatePresence></Suspense></ErrorBoundary>
       {fab && <Gallery onClose={() => setFab(false)} />}
       {planSheet && <DateSheet type="plan" onClose={() => setPlanSheet(false)} />}
+      {bdaySheet && <DateSheet type="birthday" onClose={() => setBdaySheet(false)} />}
       <Toast />
       <Motion />
       <PanicCover />

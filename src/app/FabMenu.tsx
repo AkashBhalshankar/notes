@@ -1,23 +1,24 @@
 import { useEffect } from 'react';
-import { CalendarPlus, LayoutTemplate, ListChecks, Mic, PenLine, Plus, type LucideIcon } from 'lucide-react';
+import { Cake, CalendarPlus, LayoutTemplate, ListChecks, Mic, PenLine, Plus, type LucideIcon } from 'lucide-react';
 import { createNote } from '../db/queries';
 import { startNote } from '../features/notes/NotesScreen';
 import { haptic } from '../lib/haptics';
 import { useUI } from './store';
 import { fabIntent } from './fabState';
 
-const R = 156; // arc radius in px
+const R = 176; // arc radius in px
 // Each quick start has its own colour so the fan reads at a glance: [light, dark] gradient stops.
 const ITEMS: { key: string; label: string; Icon: LucideIcon; c: [string, string] }[] = [
   { key: 'note', label: 'Note', Icon: PenLine, c: ['#5db8ff', '#1f7be0'] },
   { key: 'list', label: 'List', Icon: ListChecks, c: ['#5fdc9a', '#17a35f'] },
   { key: 'voice', label: 'Voice', Icon: Mic, c: ['#ff8fb8', '#e0306f'] },
   { key: 'plan', label: 'Plan', Icon: CalendarPlus, c: ['#b79cff', '#6d4fd6'] },
+  { key: 'bday', label: 'Birthday', Icon: Cake, c: ['#ff9bd0', '#d6338f'] },
   { key: 'pads', label: 'Pads', Icon: LayoutTemplate, c: ['#ffd25e', '#f29a0c'] },
 ];
 
-/** The + button: fans five quick starts out in a quarter circle. Pads opens the full template gallery. */
-export function FabMenu({ open, setOpen, onPads, onPlan }: { open: boolean; setOpen: (o: boolean) => void; onPads: () => void; onPlan: () => void }) {
+/** The + button: fans six quick starts out in a quarter circle. Pads opens the full template gallery. */
+export function FabMenu({ open, setOpen, onPads, onPlan, onBirthday }: { open: boolean; setOpen: (o: boolean) => void; onPads: () => void; onPlan: () => void; onBirthday: () => void }) {
   const openEditor = useUI((s) => s.openEditor);
   useEffect(() => {
     if (!open) return;
@@ -32,6 +33,7 @@ export function FabMenu({ open, setOpen, onPads, onPlan }: { open: boolean; setO
     else if (key === 'list') void startNote('checklist');
     else if (key === 'voice') { void createNote({}).then((n) => { fabIntent.voice = true; openEditor(n.id); }); }
     else if (key === 'plan') onPlan();
+    else if (key === 'bday') onBirthday();
     else onPads();
   };
 
@@ -40,7 +42,7 @@ export function FabMenu({ open, setOpen, onPads, onPlan }: { open: boolean; setO
       {open && <div aria-hidden className="fixed inset-0 z-[39] bg-[#10182c]/45 backdrop-blur-[2px] backdrop-in" onClick={() => setOpen(false)} />}
       <div className="fixed bottom-24 right-4 z-40 sm:right-[max(1rem,calc(50%-434px))] lg:hidden">
         <div className="relative h-14 w-14">
-          {open && <p aria-hidden className="hand-text absolute -top-56 right-0 w-56 text-right text-sm font-semibold text-white">what are we writing?</p>}
+          {open && <p aria-hidden className="hand-text absolute -top-64 right-0 w-56 text-right text-sm font-semibold text-white">what are we writing?</p>}
           {ITEMS.map(({ key, label, Icon, c }, i) => {
             const a = (Math.PI * (180 - i * (90 / (ITEMS.length - 1)))) / 180;
             const x = Math.cos(a) * R, y = -Math.sin(a) * R;

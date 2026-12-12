@@ -11,10 +11,10 @@ import { useUI } from '../../app/store';
 import { completeReminder, snoozeReminder } from '../reminders/reminders';
 import { getTemplate, useTemplates } from '../templates/store';
 import { QuickAdd } from './QuickAdd';
+import { BirthdayWidget } from '../calendar/BirthdayWidget';
 import { HabitsToday } from '../health/HabitsToday';
 import { buildToday, countdown, type FeedItem } from './feed';
 import { StickyWidgets } from './StickyWidgets';
-import { CountdownStickies } from '../calendar/CountdownStickies';
 import { DateSheet } from '../calendar/DateSheet';
 import { countdownText, datesByDay, dayKey, turning, upcoming } from '../calendar/dates';
 import { addDays } from 'date-fns';
@@ -103,6 +103,7 @@ export function TodayScreen() {
             strokeDashoffset={113.1 * (1 - (planned ? doneCount / planned : 0))} style={{ transition: 'stroke-dashoffset 0.5s var(--out)' }} />
         </svg>
       </div>
+      <BirthdayWidget />
       <FunBlock notes={notes ?? []} left={planned - doneCount} now={now} />
       {look === 'sticky' && <StickyWidgets left={planned - doneCount} notes={notes ?? []} now={now} />}
       <Link to="/calendar" aria-label="Next 7 days" className="mb-4 flex justify-between gap-1 rounded-2xl border border-line bg-card px-2 py-2">
@@ -114,7 +115,6 @@ export function TodayScreen() {
           </span>
         ))}
       </Link>
-      <CountdownStickies />
       <div className="mb-6"><QuickAdd /></div>
 
       {data.reminders.length > 0 && (

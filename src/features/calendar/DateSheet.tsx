@@ -14,6 +14,7 @@ import { REMIND_OPTIONS, countdownText, daysUntil, dayKey, nextDate, turning } f
 import { buildIcs } from './ics';
 import { TONES, wish, type Tone } from './wish';
 import { shareBirthdayCard } from './card';
+import { MicButton } from '../../components/MicButton';
 
 const RELATIONS = ['Family', 'Friend', 'Work', 'Other'];
 const REPEATS: [NonNullable<DateItem['repeat']>, string][] = [['none', 'Does not repeat'], ['weekly', 'Every week'], ['monthly', 'Every month'], ['yearly', 'Every year']];
@@ -76,7 +77,10 @@ export function DateSheet({ item, day, type: initialType, onClose }: { item?: Da
     <Modal title={item ? (bday ? 'Birthday' : 'Plan') : bday ? 'New birthday' : 'New plan'} onClose={onClose}>
       <div className="space-y-3 text-sm">
         {!item && <Segmented label="Type" value={d.type} options={[['birthday', 'Birthday'], ['plan', 'Plan']]} onChange={(type) => set({ type })} />}
-        <input aria-label={bday ? 'Name' : 'Plan title'} autoFocus placeholder={bday ? 'Name' : 'What is the plan'} value={d.title} onChange={(e) => set({ title: e.target.value })} className={field} />
+        <div className="relative">
+          <input aria-label={bday ? 'Name' : 'Plan title'} autoFocus placeholder={bday ? 'Name' : 'What is the plan'} value={d.title} onChange={(e) => set({ title: e.target.value })} className={`${field} pr-12`} />
+          <MicButton label="Speak" className="absolute right-1.5 top-1/2 -translate-y-1/2" onText={(x) => set({ title: (d.title ? d.title + ' ' : '') + x.replace(/[.!?]$/, '') })} />
+        </div>
         <div className="flex gap-2">
           <input type="date" aria-label="Date" value={d.date} onChange={(e) => set({ date: e.target.value })} className={field} />
           {!bday && <input type="time" aria-label="Time" value={d.time ?? ''} onChange={(e) => set({ time: e.target.value || undefined })} className={`${field} w-32`} />}

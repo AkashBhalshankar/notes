@@ -10,7 +10,7 @@ export function CountdownStickies() {
   const items = useLiveQuery(() => db.dates.toArray(), []);
   const [edit, setEdit] = useState<DateItem>();
   const now = new Date();
-  const pinned = (items ?? []).filter((d) => d.pinned).map((d) => ({ d, days: daysUntil(d, now) })).filter((x) => x.days >= 0).sort((a, b) => a.days - b.days);
+  const pinned = (items ?? []).filter((d) => d.pinned || (d.type === 'birthday' && daysUntil(d, now) <= 14)).map((d) => ({ d, days: daysUntil(d, now) })).filter((x) => x.days >= 0).sort((a, b) => a.days - b.days);
   if (!pinned.length) return null;
   return (
     <>

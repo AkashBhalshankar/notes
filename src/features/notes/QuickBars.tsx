@@ -7,6 +7,7 @@ import { db } from '../../db/db';
 import { useSetting } from '../../lib/settings';
 import { useUI } from '../../app/store';
 import { haptic } from '../../lib/haptics';
+import { MicButton } from '../../components/MicButton';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const KEY = 'recentSearches';
@@ -58,6 +59,7 @@ export function QuickAddBar() {
       <Plus size={18} className="shrink-0 text-accent" aria-hidden />
       <input aria-label="Quick note" placeholder="Brain dump here…" value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none" />
+      <MicButton label="Speak a note" onText={(x) => setText((p) => (p ? p + ' ' : '') + x)} />
       {text.trim() && <button aria-label="Add note" onClick={() => void add()} className="tint press px-2.5 py-1 text-xs font-medium text-accent"><CornerDownLeft size={13} aria-hidden />Add</button>}
     </div>
   );

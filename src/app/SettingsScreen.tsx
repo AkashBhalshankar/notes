@@ -291,7 +291,7 @@ export function SettingsScreen() {
             {pct > 0.8 && <p className="mt-1 text-accent">Storage is almost full. Back up and remove old attachments.</p>}
           </div>
         )}
-        <p className="py-3 text-xs text-muted">No account, no tracking, no network calls. Everything stays in this browser.{isIOS() && ' On iPhone, Safari may clear data for sites you do not use; back up often, and reminders only work while the app is open.'}</p>
+        <p className="py-3 text-xs text-muted">No account, no tracking, no network calls. Everything stays in this browser. <Link to="/privacy" className="text-accent underline">Privacy policy</Link>.{isIOS() && ' On iPhone, Safari may clear data for sites you do not use; back up often, and reminders only work while the app is open.'}</p>
       </Section>
     </div>
   );

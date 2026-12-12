@@ -102,7 +102,10 @@ export function NoteCard(p: Props) {
   }, [p.onSwipeDelete, p.sortable, p.selecting, n]);
 
   const tilt =((n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % 5 - 2) * 0.7;
-  const fresh = Date.now() - n.createdAt < 2500;
+  // The peel-and-slap plays once, when this note first appears. A remount into another column must not replay it.
+  const [fresh, setFresh] = useState(() => Date.now() - n.createdAt < 2500 && !SEEN.has(n.id));
+  // Drop the class once the peel is over, or the settle animation ending would restart it and fade the card.
+  useEffect(() => { if (!fresh) return; const t = window.setTimeout(() => setFresh(false), 700); return () => window.clearTimeout(t); }, [fresh]);
   const [restoredNow] = useState(() => wasRestored(n.id));
   const left = n.deletedAt === undefined ? 0 : Math.max(0, Math.ceil(TRASH_DAYS - (Date.now() - n.deletedAt) / 864e5));
   const age = n.deletedAt === undefined ? 0 : 1 - left / TRASH_DAYS; // 0 fresh, 1 about to go
