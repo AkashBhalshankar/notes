@@ -36,6 +36,8 @@
       #splash .w { position: relative; z-index: 2; animation: sp-up calc(0.4s * var(--s)) calc(0.75s * var(--s)) ease both; }
       #splash .w b { color: #e0409c; display: inline-block; rotate: -6deg; animation: sp-wob calc(0.6s * var(--s)) calc(1s * var(--s)) ease both; }
       #splash p { position: relative; z-index: 2; margin: 0; font: 500 14px system-ui, sans-serif; letter-spacing: 0; opacity: 0.75; animation: sp-up calc(0.4s * var(--s)) calc(0.9s * var(--s)) ease both; }
+      #splash p.hi { font: 600 15px system-ui, sans-serif; opacity: 0.9; animation: sp-up calc(0.4s * var(--s)) calc(1.1s * var(--s)) ease both; }
+      #splash p.hi:empty { display: none; }
       #splash .wall { position: absolute; inset: 0; margin: 0 auto; width: min(100%, 480px); pointer-events: none; font-size: clamp(10px, 2.9vw, 13px); }
       #splash .sn { position: absolute; box-sizing: border-box; width: 11.4em; padding: 1em 0.9em 0.7em; border-radius: 3px 3px 16px 3px; box-shadow: 0 7px 12px rgba(120, 90, 10, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.7); font: 600 1em/1.3 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; letter-spacing: 0; color: #16335a; animation: sp-drop calc(0.55s * var(--s)) cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i) * 0.09s * var(--s)); }
       #splash .sn::before { content: ''; position: absolute; left: 50%; top: -0.5em; width: 2.2em; height: 0.85em; margin-left: -1.1em; background: #ff8ccd; opacity: 0.85; rotate: -3deg; }
@@ -64,15 +66,17 @@
     </style>
     <div id="splash" aria-hidden="true">
       <div class="wall">
-        <div class="sn" style="--i:0;--r:-3deg;--fx:-30px;left:-0.6em;top:8%;rotate:-9deg;background:#ffe86a"><svg class="pin" style="--i:0" width="18" height="18" viewBox="0 0 24 24" fill="#e5383b" stroke="#a31d20" stroke-width="1.4" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/></svg><div class="t">🛒 Groceries</div><div class="r2"><i class="ck on"></i><span class="dn">Milk</span></div><div class="r2"><i class="ck on" style="--d:.25s"></i><span class="dn" style="--d:.25s">Eggs</span></div><div class="r2"><i class="ck"></i>Rice</div></div>
-        <div class="sn" style="--i:1;--r:3deg;--fx:30px;right:-0.8em;top:12%;rotate:10deg;background:#ffc9e4"><div class="t">🎂 Riya's bday</div><div>Tomorrow</div><span class="tag">#birthday</span></div>
-        <div class="sn" style="--i:2;--r:3deg;--fx:-30px;left:-0.5em;bottom:13%;rotate:8deg;background:#cdeeff"><svg class="pin" style="--i:2" width="18" height="18" viewBox="0 0 24 24" fill="#e5383b" stroke="#a31d20" stroke-width="1.4" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/></svg><div class="t">💡 Idea</div><div>Dot-journal app</div><div class="dots"><u style="--k:0;background:#ffe86a"></u><u style="--k:1;background:#ffc9e4"></u><u style="--k:2;background:#cdeeff"></u><u style="--k:3;background:#d9f5d6"></u><u style="--k:4;background:#e4dcff"></u></div></div>
-        <div class="sn" style="--i:3;--r:-3deg;--fx:30px;right:-0.5em;bottom:8%;rotate:-8deg;background:#d9f5d6"><div class="t">📞 Call bank</div><span class="urg">URGENT</span><div class="r2"><i class="ck"></i>Before 5 pm</div></div>
+        <div class="sn" data-live="list" style="--i:0;--r:-3deg;--fx:-30px;left:-0.6em;top:8%;rotate:-9deg;background:#ffe86a"><svg class="pin" style="--i:0" width="18" height="18" viewBox="0 0 24 24" fill="#e5383b" stroke="#a31d20" stroke-width="1.4" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/></svg><div class="t">🛒 Groceries</div><div class="r2"><i class="ck on"></i><span class="dn">Milk</span></div><div class="r2"><i class="ck on" style="--d:.25s"></i><span class="dn" style="--d:.25s">Eggs</span></div><div class="r2"><i class="ck"></i>Rice</div></div>
+        <div class="sn" data-live="bday" style="--i:1;--r:3deg;--fx:30px;right:-0.8em;top:12%;rotate:10deg;background:#ffc9e4"><div class="t">🎂 Riya's bday</div><div class="ln">Tomorrow</div><span class="tag">#birthday</span></div>
+        <div class="sn" data-live="note" style="--i:2;--r:3deg;--fx:-30px;left:-0.5em;bottom:13%;rotate:8deg;background:#cdeeff"><svg class="pin" style="--i:2" width="18" height="18" viewBox="0 0 24 24" fill="#e5383b" stroke="#a31d20" stroke-width="1.4" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/></svg><div class="t">💡 Idea</div><div class="ln">Dot-journal app</div><div class="dots"><u style="--k:0;background:#ffe86a"></u><u style="--k:1;background:#ffc9e4"></u><u style="--k:2;background:#cdeeff"></u><u style="--k:3;background:#d9f5d6"></u><u style="--k:4;background:#e4dcff"></u></div></div>
+        <div class="sn" data-live="urgent" style="--i:3;--r:-3deg;--fx:30px;right:-0.5em;bottom:8%;rotate:-8deg;background:#d9f5d6"><div class="t">📞 Call bank</div><span class="urg">URGENT</span><div class="r2"><i class="ck"></i>Before 5 pm</div></div>
       </div>
       <svg class="logo" viewBox="0 0 100 100"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6ff"/><stop offset="1" stop-color="#3fa8f5"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#sg)"/><g transform="rotate(-6 50 54)"><path d="M22 20H80V68L65 84H22Z" fill="#ffe86a"/><path d="M80 68L65 84V72Q65 68 69 68Z" fill="#e3c534"/><rect x="37" y="13" width="26" height="10" rx="1" fill="#ff8ccd" opacity=".9" transform="rotate(-3 50 18)"/><g fill="none" stroke="#16335a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M30 72L42 36L54 72M35.5 60H48.5"/><path d="M63 44L69 37V72"/></g></g></svg>
       <span class="w">A<b>1</b>Notes</span>
       <p>Your brain, on sticky notes</p>
+      <p class="hi"></p>
     </div>
+    <script src="/splash-fill.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

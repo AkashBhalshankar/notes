@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
 import './styles/index.css';
+import { startSplashSnapshot } from './features/pwa/splashSnapshot';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 
@@ -13,5 +14,10 @@ if (splash) {
   const slow = document.documentElement.dataset.splash === 'slow';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hold = slow ? 4600 : calm ? 1000 : 1700;
-  requestAnimationFrame(() => setTimeout(() => { splash.style.opacity = '0'; setTimeout(() => splash.remove(), 300); }, hold));
+  // Tap anywhere to skip.
+  let done = false;
+  const hide = () => { if (done) return; done = true; splash.style.opacity = '0'; setTimeout(() => splash.remove(), 300); };
+  splash.addEventListener('pointerdown', hide);
+  requestAnimationFrame(() => setTimeout(hide, hold));
 }
+startSplashSnapshot();
