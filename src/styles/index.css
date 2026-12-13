@@ -622,7 +622,10 @@ button:active, [role='button']:active, .press:active { scale: 0.96; transition: 
 @keyframes rain { to { background-position: -30px 120px; } }
 .weather-sun { background: radial-gradient(circle at 85% -5%, rgba(255, 200, 80, 0.5), transparent 55%); animation: sun-pulse 5s ease-in-out infinite; }
 @keyframes sun-pulse { 50% { opacity: 0.6; } }
-@media (prefers-reduced-motion: reduce) { .weather, .pushpin::before, .stickers span { animation: none; } button:active { scale: 1; } }
+.fall-p { position: absolute; top: -40px; opacity: 0.6; animation: fall linear infinite; will-change: translate, rotate; }
+@keyframes fall { from { translate: 0 -6vh; rotate: 0deg; } to { translate: var(--dx, 0) 112vh; rotate: var(--rot, 180deg); } }
+@media (prefers-reduced-motion: reduce) { .weather, .pushpin::before, .stickers span { animation: none; } .weather .fall-p { display: none; } button:active { scale: 1; } }
+:root[data-reduce-motion='true'] .weather .fall-p { display: none; }
 
 
 /* Trash and Archive screens */

@@ -133,10 +133,16 @@ export function PostBuilder({ eventId, title, fields, onClose }: { eventId: stri
   const takeaways = ((fields.sessions as Row[]) ?? []).flatMap((r) => String(r.takeaways ?? '').split('\n').map((t) => t.trim()).filter(Boolean));
   const topics = Array.isArray(fields.topics) ? (fields.topics as string[]) : [];
   const date = typeof fields.date === 'string' && fields.date ? format(new Date(`${fields.date}T00:00`), 'd MMM yyyy') : '';
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const speakerRows = ((fields.speakers as Row[]) ?? []).map((r) => ({ name: str(r.name), topic: str(r.topic), quote: str(r.quote), linkedin: str(r.linkedin) })).filter((s) => s.name);
+  const sessions = ((fields.sessions as Row[]) ?? []).map((r) => ({ title: str(r.title), takeaways: String(r.takeaways ?? '').split('\n').map((t) => t.trim()).filter(Boolean) }));
+  const links = ((fields.resources as Row[]) ?? []).map((r) => ({ title: str(r.title), url: str(r.url) })).filter((l) => /^https?:\/\//i.test(l.url));
   const generated = renderPost(style, {
-    event: title || 'the event', date, takeaways, people: people.map((p) => p.name),
+    event: title || 'the event', date, venue: str(fields.venue), takeaways, sessions, links, speakers: speakerRows,
+    people: people.map((p) => p.name),
     hashtags: [...topics, ...settings.hashtags.split(/[\s,]+/)], signature: settings.signature,
   });
+  const taggable = [...speakerRows.map((s) => ({ id: `s-${s.name}`, name: s.name, linkedin: s.linkedin, role: 'speaker' })), ...people.map((p) => ({ id: p.id, name: p.name, linkedin: p.linkedin ?? '', role: 'met' }))];
   const text = edited?.id === style.id ? edited.text : generated;
 
   return (
@@ -145,13 +151,15 @@ export function PostBuilder({ eventId, title, fields, onClose }: { eventId: stri
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Post style">
           {settings.styles.map((s) => <Chip key={s.id} active={s.id === style.id} onClick={() => { setStyleId(s.id); setEdited(null); }}>{s.name}</Chip>)}
         </div>
-        <textarea aria-label="Post preview" rows={11} value={text} onChange={(e) => setEdited({ id: style.id, text: e.target.value })} className={`${box} leading-relaxed`} />
+        <textarea aria-label="Post preview" rows={14} value={text} onChange={(e) => setEdited({ id: style.id, text: e.target.value })} className={`${box} leading-relaxed`} />
+        <p className={`text-right text-xs ${text.length > 3000 ? 'font-semibold text-red-600' : 'text-muted'}`}>{text.length} / 3000 characters{text.length > 3000 ? '. LinkedIn will cut it' : ''}</p>
+        {takeaways.length === 0 && <p className="rounded-xl bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-3 py-2 text-xs">Add key takeaways under Sessions, plus speakers with a quote, and this post fills itself in.</p>}
         {edited && <button className="text-xs text-accent underline" onClick={() => setEdited(null)}>Reset to the template</button>}
-        {people.length > 0 && (
+        {taggable.length > 0 && (
           <div>
             <p className="mb-1 text-xs font-semibold text-muted">Tag these people on LinkedIn</p>
             <ul className="space-y-0.5 text-sm">
-              {people.map((p) => <li key={p.id}>{p.name}{p.linkedin && /^https?:\/\//i.test(p.linkedin) && <> · <a href={p.linkedin} target="_blank" rel="noopener noreferrer" className="text-accent underline">profile</a></>}</li>)}
+              {taggable.map((p) => <li key={p.id}>{p.name}<span className="text-xs text-muted"> ({p.role === 'speaker' ? 'speaker' : 'met'})</span>{p.linkedin && /^https?:\/\//i.test(p.linkedin) && <> · <a href={p.linkedin} target="_blank" rel="noopener noreferrer" className="text-accent underline">profile</a></>}</li>)}
             </ul>
           </div>
         )}
