@@ -150,6 +150,7 @@ export function SettingsScreen() {
           <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
         <Row label="Your name" hint="Used in the greeting on the splash screen and in the daily brief"><input aria-label="Your name" value={ui.userName} maxLength={20} onChange={(e) => ui.setPref('userName', e.target.value)} placeholder="Optional" className={`${select} w-36`} /></Row>
+        <Row label="Festival theme" hint="A greeting card on Today around Diwali, Holi, Christmas and other festivals. Moon-based dates can be a day off."><input type="checkbox" aria-label="Festival theme" checked={ui.festivalSkins} onChange={(e) => ui.setPref('festivalSkins', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Daily brief" hint="A morning notification when you open the app: reminders, open tasks, birthdays"><input type="checkbox" aria-label="Daily brief" checked={ui.dailyBrief} onChange={async (e) => {
           const on = e.target.checked;
           if (on && typeof Notification !== 'undefined' && Notification.permission === 'default') await Notification.requestPermission();

@@ -3,7 +3,7 @@ import { createNote } from '../../db/queries';
 import { buildSplashData } from './splashSnapshot';
 import { useUI } from '../../app/store';
 
-beforeEach(async () => { await db.notes.clear(); await db.dates.clear(); });
+beforeEach(async () => { await db.notes.clear(); await db.dates.clear(); useUI.setState({ userName: '', festivals: false, festivalSkins: false }); });
 
 describe('splash data', () => {
   it('is empty with no notes', async () => {
@@ -35,7 +35,7 @@ describe('splash data', () => {
     const jan1 = new Date(2027, 0, 1, 9, 0);
     for (const day of [31, 30]) await createNote({ title: 'x', updatedAt: new Date(2026, 11, day).getTime() });
     await createNote({ title: 'y', updatedAt: jan1.getTime() });
-    useUI.setState({ userName: 'Akash', festivals: false });
+    useUI.setState({ userName: 'Akash', festivals: false, festivalSkins: false });
     let d = await buildSplashData(jan1);
     expect(d.name).toBe('Akash');
     expect(d.streak).toEqual({ n: 3, at: '2027-01-01' });
@@ -44,6 +44,8 @@ describe('splash data', () => {
     useUI.setState({ festivals: true });
     d = await buildSplashData(jan1);
     expect(d.holidays).toEqual({ '2027-01-01': "New Year's Day" });
-    useUI.setState({ userName: '', festivals: false });
+    useUI.setState({ festivals: false, festivalSkins: true });
+    d = await buildSplashData(jan1);
+    expect(d.holidays).toEqual({ '2027-01-01': 'Happy New Year 🎉' });
   });
 });

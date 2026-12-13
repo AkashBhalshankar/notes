@@ -20,6 +20,7 @@ import { animate, m, useMotionValue, useReducedMotion } from 'framer-motion';
 import { lazy, Suspense } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '../../../db/db';
+import { detectWhen, suggestTags } from './smart';
 import { deleteForever, moveToTrash, setArchived, updateNote } from '../../../db/queries';
 import type { FontKey, Note, PaperStyle } from '../../../db/types';
 import { AnimatedNumber, COLORS, DropPill, NotebookIcon, IconButton, noteTint, useOpen } from '../../../components/ui';
@@ -163,6 +164,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const session = useRef<Session | null>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
   const [notebooks, setNotebooks] = useState<{ id: string; name: string }[]>([]);
   const [typing, setTyping] = useState(false);
   const [shareSheet, setShareSheet] = useState(false);
@@ -382,6 +384,30 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     onClose();
   };
 
+  // Smart chips: a reminder time spotted in the text, and tags worth adding. Computed on the phone, nothing is sent anywhere.
+  const [knownTags, setKnownTags] = useState<string[]>([]);
+  useEffect(() => { void db.notes.toArray().then((all) => setKnownTags([...new Set(all.filter((n) => !n.deletedAt && !n.locked).flatMap((n) => n.tags))])); }, []);
+  const smartWhen = !ui.remindAt && !ui.locked && words >= 2 ? detectWhen(draft.current.text) : undefined;
+  const smartTags = !ui.locked && words >= 3 ? suggestTags(ui.title, draft.current.text, ui.tags, knownTags) : [];
+  // Scan text from a photo: reads it on the phone and types it into the note.
+  const onScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !editorRef.current) return;
+    if (ui.locked) return showToast('Unlock the note first');
+    showToast('Reading the text. The first scan downloads the reader (about 8 MB).');
+    try {
+      const { scanText } = await import('../../media/ocr');
+      let last = 0;
+      const text = await scanText(file, (p, status) => { if (status.includes('recognizing') && p - last >= 25) { last = p; showToast(`Reading the text… ${p}%`); } });
+      if (!text) return showToast('No text found in that photo');
+      const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      editorRef.current.chain().focus().insertContent(text.split('\n\n').map((p) => `<p>${esc(p)}</p>`).join('')).run();
+      haptic();
+      showToast('Text added. Please check it for mistakes.');
+    } catch { showToast('Could not read the text. The first scan needs an internet connection.'); }
+  };
+
   const addTag = (raw: string) => {
     const t = raw.trim().replace(/^#/, '').toLowerCase();
     if (t && !ui.tags.includes(t)) patch({ tags: [...ui.tags, t] });
@@ -508,6 +534,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
                 ['#Add', () => {}],
                 ['Take photo', () => camRef.current?.click()],
                 ['Add image', () => galRef.current?.click()],
+                ['Scan text from photo', () => scanRef.current?.click()],
                 ['Sketch', () => setSketch(true)],
                 [voice ? 'Stop voice typing' : 'Voice typing', () => (voice ? session.current?.stop() : beginVoice('text'))],
                 ['Voice to checklist', () => beginVoice('list')],
@@ -570,6 +597,15 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
           </button>
         )}
         {ui.locked && <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs">🔒 Locked</span>}
+        {smartWhen !== undefined && (
+          <button type="button" className="tint-dash px-2.5 py-0.5 text-xs font-medium text-accent" title="Set this reminder"
+            onClick={() => { remDirty.current = true; patch({ remindAt: smartWhen, repeat: 'none', remindFired: false }); haptic(); showToast(`Reminder set for ${format(smartWhen, 'EEE d MMM, h:mm a')}`); }}>
+            <Bell size={12} aria-hidden /> Remind me {format(smartWhen, 'EEE d MMM, h:mm a')}?
+          </button>
+        )}
+        {smartTags.map((t) => (
+          <button key={t} type="button" className="tint-dash px-2 py-0.5 text-xs text-muted" title="Add this tag" aria-label={`Add tag ${t}`} onClick={() => addTag(t)}>+ #{t}</button>
+        ))}
         <input aria-label="Add tag" placeholder="+ tag" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagInput); } }}
           onBlur={() => tagInput && addTag(tagInput)}
@@ -653,6 +689,7 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       )}
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
       <input ref={galRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
+      <input ref={scanRef} type="file" accept="image/*" hidden onChange={onScan} aria-label="Scan text from a photo" />
       {atts.length > 0 && !tpl?.widgets?.includes('album') && (
         <div className="flex gap-2 overflow-x-auto border-t border-line px-3 py-2" aria-label="Attachments">
           {atts.map((id, i) => <Thumb key={id} id={id} onClick={() => setViewer(i)} />)}

@@ -14,7 +14,7 @@ export default defineConfig({
         // Indic font files are not precached; they are cached the first time Indic typing is turned on.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         // Rarely used heavy chunks (PDF export, QR scan) are cached on first use, not at install.
-        globIgnores: ['**/splash/**', '**/jspdf*.js', '**/html2canvas*.js', '**/index.es-*.js', '**/jsQR*.js'],
+        globIgnores: ['**/splash/**', '**/ocr/**', '**/jspdf*.js', '**/html2canvas*.js', '**/index.es-*.js', '**/jsQR*.js'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -22,6 +22,12 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/assets\/(jspdf|html2canvas|index\.es|jsQR)/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'heavy-chunks', expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 90 } },
+          },
+          {
+            // OCR engine and data: fetched the first time a photo is scanned, then kept for offline use.
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [0, 200] } },
           },
           {
             urlPattern: ({ request }) => request.destination === 'font' || request.destination === 'image',

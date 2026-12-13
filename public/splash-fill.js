@@ -35,7 +35,7 @@
   var who = d.name ? ', ' + d.name : '';
   var holiday = d.holidays && d.holidays[today];
   if (hi) {
-    if (holiday) hi.textContent = (/christmas/i.test(holiday) ? 'Merry ' : 'Happy ') + holiday + (/christmas/i.test(holiday) ? ' 🎄' : ' 🎉');
+    if (holiday) hi.textContent = /[^\x00-\x7F]/.test(holiday) ? holiday : (/christmas/i.test(holiday) ? 'Merry ' : 'Happy ') + holiday + (/christmas/i.test(holiday) ? ' 🎄' : ' 🎉');
     else hi.textContent = (h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night') + who + (h < 5 ? '? 🌙' : h < 12 ? ' ☀️' : h < 17 ? ' 🌤️' : h < 21 ? ' 🌆' : ' 🌙');
   }
   var fl = s.querySelector('.fl');

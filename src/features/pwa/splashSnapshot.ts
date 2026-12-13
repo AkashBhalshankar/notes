@@ -2,6 +2,7 @@ import { db } from '../../db/db';
 import { addDays, format } from 'date-fns';
 import { daysUntil, countdownText, upcoming } from '../calendar/dates';
 import { HOLIDAYS } from '../calendar/holidays';
+import { festivalOnDay } from '../festivals/festivals';
 import { quoteFor } from '../xp/xp';
 import { streakDays } from '../today/streak';
 import { useUI } from '../../app/store';
@@ -32,9 +33,16 @@ export async function buildSplashData(now = new Date()): Promise<SplashData> {
   if (streak >= 2) out.streak = { n: streak, at: key(now) };
   out.quotes = {};
   for (let i = 0; i < 3; i++) { const d = addDays(now, i); out.quotes[key(d)] = quoteFor(d); }
-  if (ui.festivals) {
+  if (ui.festivals || ui.festivalSkins) {
     out.holidays = {};
-    for (let i = 0; i < 3; i++) { const d = addDays(now, i); const h = HOLIDAYS.find(([m, day]) => m === d.getMonth() + 1 && day === d.getDate()); if (h) out.holidays[key(d)] = h[2]; }
+    for (let i = 0; i < 3; i++) {
+      const d = addDays(now, i);
+      const fest = ui.festivalSkins ? festivalOnDay(d) : undefined;
+      const h = ui.festivals ? HOLIDAYS.find(([m, day]) => m === d.getMonth() + 1 && day === d.getDate()) : undefined;
+      if (fest) out.holidays[key(d)] = fest.greeting;
+      else if (h) out.holidays[key(d)] = h[2];
+    }
+    if (!Object.keys(out.holidays).length) delete out.holidays;
   }
   const list = live.find((n) => n.kind === 'checklist' && n.items?.length);
   if (list) out.list = { e: list.emoji ?? '✅', t: clip(list.title || 'My list', 14), rows: list.items!.slice(0, 3).map((i) => ({ t: clip(i.text, 14), d: i.done })) };

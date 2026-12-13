@@ -1,0 +1,11 @@
+{
+  // The A1Notes share Worker: read-only note links and live checklists. Deploy it separately from the app.
+  // 1. npx wrangler kv namespace create SHARES   (paste the id below)
+  // 2. Set ALLOWED_ORIGINS to your app address, and APP_URL to the same.
+  // 3. npx wrangler deploy
+  "name": "a1notes-share",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [{ "binding": "SHARES", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+  "vars": { "ALLOWED_ORIGINS": "https://a1notes.example.workers.dev", "APP_URL": "https://a1notes.example.workers.dev" }
+}

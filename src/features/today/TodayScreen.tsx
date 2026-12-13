@@ -15,6 +15,7 @@ import { BirthdayWidget } from '../calendar/BirthdayWidget';
 import { HabitsToday } from '../health/HabitsToday';
 import { buildToday, countdown, type FeedItem } from './feed';
 import { StickyWidgets } from './StickyWidgets';
+import { FestivalCard } from '../festivals/FestivalCard';
 import { DateSheet } from '../calendar/DateSheet';
 import { countdownText, datesByDay, dayKey, turning, upcoming } from '../calendar/dates';
 import { addDays } from 'date-fns';
@@ -90,6 +91,7 @@ export function TodayScreen() {
 
   return (
     <div className="px-3 pb-32 pt-3">
+      <FestivalCard />
       <div className="hero mb-4 flex items-center justify-between gap-4 p-5">
         <div className="min-w-0">
           <p className="text-sm text-muted"><Typed text={now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening'} /></p>
