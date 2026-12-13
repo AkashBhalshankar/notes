@@ -26,7 +26,33 @@
   if (n && d.note) { n.querySelector('.t').textContent = d.note.e + ' ' + d.note.t; n.querySelector('.ln').textContent = d.note.l || ''; }
   n = note('urgent');
   if (n && d.urgent) { n.querySelector('.t').textContent = d.urgent.e + ' ' + d.urgent.t; rows(n, []); }
-  var h = new Date().getHours();
+  var now = new Date();
+  function key(t) { var m = t.getMonth() + 1, dd = t.getDate(); return t.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
+  var today = key(now);
+  var yest = key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  var h = now.getHours();
   var hi = s.querySelector('.hi');
-  if (hi) hi.textContent = h < 5 ? 'Still up? 🌙' : h < 12 ? 'Good morning ☀️' : h < 17 ? 'Good afternoon 🌤️' : h < 21 ? 'Good evening 🌆' : 'Good night 🌙';
+  var who = d.name ? ', ' + d.name : '';
+  var holiday = d.holidays && d.holidays[today];
+  if (hi) {
+    if (holiday) hi.textContent = (/christmas/i.test(holiday) ? 'Merry ' : 'Happy ') + holiday + (/christmas/i.test(holiday) ? ' 🎄' : ' 🎉');
+    else hi.textContent = (h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night') + who + (h < 5 ? '? 🌙' : h < 12 ? ' ☀️' : h < 17 ? ' 🌤️' : h < 21 ? ' 🌆' : ' 🌙');
+  }
+  var fl = s.querySelector('.fl');
+  if (fl && d.streak && d.streak.n >= 2 && (d.streak.at === today || d.streak.at === yest)) fl.textContent = '🔥 ' + d.streak.n + '-day streak';
+  var qt = s.querySelector('.qt');
+  if (qt && d.quotes && d.quotes[today]) qt.textContent = '“' + d.quotes[today] + '”';
+  var cf = s.querySelector('.cf');
+  if (cf && holiday && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    var colors = ['#ff8ccd', '#ffe14d', '#7cc7ff', '#8ee29b', '#b9a7ff', '#ff9d6e'];
+    for (var i = 0; i < 28; i++) {
+      var p = document.createElement('i');
+      p.style.left = Math.round(Math.random() * 100) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', Math.round(Math.random() * 60 - 30) + 'px');
+      p.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's';
+      p.style.animationDuration = (2 + Math.random() * 1.6).toFixed(2) + 's';
+      cf.appendChild(p);
+    }
+  }
 })();

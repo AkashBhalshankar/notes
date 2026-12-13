@@ -149,6 +149,13 @@ export function SettingsScreen() {
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
           <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
+        <Row label="Your name" hint="Used in the greeting on the splash screen and in the daily brief"><input aria-label="Your name" value={ui.userName} maxLength={20} onChange={(e) => ui.setPref('userName', e.target.value)} placeholder="Optional" className={`${select} w-36`} /></Row>
+        <Row label="Daily brief" hint="A morning notification when you open the app: reminders, open tasks, birthdays"><input type="checkbox" aria-label="Daily brief" checked={ui.dailyBrief} onChange={async (e) => {
+          const on = e.target.checked;
+          if (on && typeof Notification !== 'undefined' && Notification.permission === 'default') await Notification.requestPermission();
+          if (on && typeof Notification !== 'undefined' && Notification.permission === 'denied') { ui.setPref('dailyBrief', false); return; }
+          ui.setPref('dailyBrief', on); ui.setPref('lastBriefDay', '');
+        }} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="App font" hint="Changes the text across the whole app. Each note can still have its own style."><select aria-label="App font" value={ui.appFont} onChange={(e) => ui.setPref('appFont', e.target.value as AppFont)} className={select}>
           <option value="neat">Neat print</option><option value="hand">System handwriting</option><option value="messy">Messy hand</option><option value="clean">Clean sans</option><option value="serif">Serif</option><option value="rounded">Rounded</option><option value="mono">Monospace</option></select></Row>
         <Row label="Desk background"><select aria-label="Desk background" value={ui.desk} onChange={(e) => ui.setPref('desk', e.target.value as Desk)} className={select}>

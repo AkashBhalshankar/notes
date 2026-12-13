@@ -18,7 +18,7 @@ export function nextOccurrence(ts: number, repeat: Repeat, now = Date.now()): nu
 export const isDue = (n: Note, now = Date.now()) =>
   n.remindAt !== undefined && !n.remindFired && n.remindAt <= now && n.deletedAt === undefined;
 
-async function notify(title: string, body: string) {
+export async function notify(title: string, body: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const opts: NotificationOptions = { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: title + body };
   try {

@@ -51,6 +51,8 @@ export default defineConfig({
           { name: 'Today', url: '/today', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Expense', url: '/?new=expense', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Journal', url: '/?new=journal', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Voice note', url: '/?new=voice', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Add birthday', url: '/?new=birthday', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
         ],
         share_target: { action: '/', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
       } as never,

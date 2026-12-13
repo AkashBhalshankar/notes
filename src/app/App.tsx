@@ -5,6 +5,8 @@ import { Archive, History, CalendarDays, Compass, PanelsTopLeft, LayoutGrid, Lis
 import { db, seedDefaults } from '../db/db';
 import { purgeTrash } from '../db/queries';
 import { FabMenu } from './FabMenu';
+import { fabIntent } from './fabState';
+import { runDailyBrief } from '../features/today/brief';
 import { DateSheet } from '../features/calendar/DateSheet';
 import { Toast, IconButton, PageSkeleton, Wordmark } from '../components/ui';
 import { NotesScreen, startNote } from '../features/notes/NotesScreen';
@@ -174,6 +176,8 @@ function Shell() {
     void (async () => {
       if (kind) {
         if (kind === 'journal' || kind === 'expense') await startTemplate(kind);
+        else if (kind === 'birthday') setBdaySheet(true);
+        else if (kind === 'voice') { const n = await createNote({}); fabIntent.voice = true; openEditor(n.id); }
         else openEditor((await createNote({})).id);
       } else if (shared) {
         const parts = [q.get('text'), q.get('url')].filter(Boolean) as string[];
@@ -191,6 +195,14 @@ function Shell() {
       }
     })();
   }, [showToast, openEditor, navigate]);
+
+  // Daily brief: once a day, when the app opens or comes back to the front.
+  useEffect(() => {
+    void runDailyBrief();
+    const h = () => { if (document.visibilityState === 'visible') void runDailyBrief(); };
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }, []);
 
   // Reminders: check every 15 s while open, and again whenever the tab becomes visible.
   useEffect(() => {

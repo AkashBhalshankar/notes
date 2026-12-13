@@ -1,5 +1,9 @@
 import { db } from '../../db/db';
+import { addDays, format } from 'date-fns';
 import { daysUntil, countdownText, upcoming } from '../calendar/dates';
+import { HOLIDAYS } from '../calendar/holidays';
+import { quoteFor } from '../xp/xp';
+import { streakDays } from '../today/streak';
 import { useUI } from '../../app/store';
 
 /** What public/splash-fill.js shows on the splash screen. Kept tiny, and never includes locked notes. */
@@ -8,6 +12,10 @@ export interface SplashData {
   bday?: { t: string; when: string };
   note?: { e: string; t: string; l: string };
   urgent?: { e: string; t: string };
+  name?: string;
+  streak?: { n: number; at: string };
+  quotes?: Record<string, string>; // yyyy-MM-dd: quote of that day, for today and the next two days
+  holidays?: Record<string, string>; // yyyy-MM-dd: holiday name, only when the festivals option is on
 }
 
 export const SPLASH_KEY = 'a1-splash-data';
@@ -17,6 +25,17 @@ export async function buildSplashData(now = new Date()): Promise<SplashData> {
   const [notes, dates] = await Promise.all([db.notes.toArray(), db.dates.toArray()]);
   const live = notes.filter((n) => !n.deletedAt && !n.archived && !n.locked).sort((a, b) => b.updatedAt - a.updatedAt);
   const out: SplashData = {};
+  const ui = useUI.getState();
+  const key = (d: Date) => format(d, 'yyyy-MM-dd');
+  if (ui.userName.trim()) out.name = clip(ui.userName, 20);
+  const streak = streakDays(notes.filter((x) => !x.deletedAt).map((x) => x.updatedAt), now);
+  if (streak >= 2) out.streak = { n: streak, at: key(now) };
+  out.quotes = {};
+  for (let i = 0; i < 3; i++) { const d = addDays(now, i); out.quotes[key(d)] = quoteFor(d); }
+  if (ui.festivals) {
+    out.holidays = {};
+    for (let i = 0; i < 3; i++) { const d = addDays(now, i); const h = HOLIDAYS.find(([m, day]) => m === d.getMonth() + 1 && day === d.getDate()); if (h) out.holidays[key(d)] = h[2]; }
+  }
   const list = live.find((n) => n.kind === 'checklist' && n.items?.length);
   if (list) out.list = { e: list.emoji ?? '✅', t: clip(list.title || 'My list', 14), rows: list.items!.slice(0, 3).map((i) => ({ t: clip(i.text, 14), d: i.done })) };
   const next = upcoming(dates.filter((d) => d.type === 'birthday'), now, 30)[0];
