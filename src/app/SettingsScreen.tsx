@@ -16,7 +16,7 @@ import { loadPostSettings, savePostHashtags, savePostSignature, savePostStyles }
 import { Segmented, Wordmark } from '../components/ui';
 import { askConfirm } from '../components/Alert';
 import { reveal } from '../lib/viewTransition';
-import { loadPrefs, useUI, type Desk, type Look } from './store';
+import { loadPrefs, useUI, type AppFont, type Desk, type Look } from './store';
 import { APP_NAME, TAGLINE } from '../config';
 import { Trophies } from '../features/xp/Trophies';
 import { blip } from '../lib/sound';
@@ -149,6 +149,8 @@ export function SettingsScreen() {
         <Row label="Look"><select aria-label="Look" value={ui.look} onChange={(e) => { const v = e.target.value as Look; reveal(() => ui.setPref('look', v)); }} className={select}>
           <option value="sticky">Sticky wall</option><option value="ios">iOS</option><option value="paper">Calm paper</option><option value="modern">Clean modern</option><option value="bold">Dark and bold</option>
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
+        <Row label="App font" hint="Changes the text across the whole app. Each note can still have its own style."><select aria-label="App font" value={ui.appFont} onChange={(e) => ui.setPref('appFont', e.target.value as AppFont)} className={select}>
+          <option value="neat">Neat print</option><option value="hand">System handwriting</option><option value="messy">Messy hand</option><option value="clean">Clean sans</option><option value="serif">Serif</option><option value="rounded">Rounded</option><option value="mono">Monospace</option></select></Row>
         <Row label="Desk background"><select aria-label="Desk background" value={ui.desk} onChange={(e) => ui.setPref('desk', e.target.value as Desk)} className={select}>
           <option value="dots">Dots</option><option value="grid">Grid</option><option value="cork">Cork board</option><option value="linen">Linen</option><option value="grain">Paper grain</option><option value="plain">Plain</option></select></Row>
         <Row label="Accent colour">

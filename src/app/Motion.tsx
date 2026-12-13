@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useUI } from './store';
 import { blip, setSoundPack } from '../lib/sound';
 import { haptic } from '../lib/haptics';
+import { loadHandFonts } from '../lib/fonts';
 
 const TABS = ['/', '/today', '/archive', '/trash'];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reduceMotion === 'true';
@@ -26,6 +27,11 @@ export function Motion() {
   useEffect(() => { document.documentElement.dataset.palette = palette; }, [palette]);
   const deskColor = useUI((s) => s.deskColor);
   useEffect(() => { document.documentElement.dataset.deskColor = deskColor; }, [deskColor]);
+  const appFont = useUI((s) => s.appFont);
+  useEffect(() => {
+    document.documentElement.dataset.appFont = appFont;
+    if (appFont === 'neat' || appFont === 'messy') loadHandFonts();
+  }, [appFont]);
 
   // Swipe sideways on empty space to change tab. Swipe in from the left edge to go back.
   useEffect(() => {

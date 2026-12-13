@@ -781,3 +781,13 @@ article[data-ringing]::after { content: '\1F514'; position: absolute; left: -6px
 @keyframes bell-swing { from { rotate: -22deg; } to { rotate: 22deg; } }
 @media (prefers-reduced-motion: reduce) { article[data-pinpop], article[data-pinpop] .pushpin, .tab-shake svg, article[data-ringing], article[data-ringing]::after { animation: none; } }
 :root[data-reduce-motion='true'] article[data-pinpop], :root[data-reduce-motion='true'] .tab-shake svg, :root[data-reduce-motion='true'] article[data-ringing], :root[data-reduce-motion='true'] article[data-ringing]::after { animation: none; }
+
+/* App-wide font choice (Settings > App font). Default is 'neat' (Patrick Hand) for notes and headings; 'neat' and 'messy' leave buttons and menus in the system sans. */
+:root[data-app-font='neat'] { --hand: 'Patrick Hand', 'Segoe Print', 'Noto Sans Devanagari', 'Noto Sans Telugu', cursive; --app-font: 'Patrick Hand', 'Segoe Print', 'Noto Sans Devanagari', 'Noto Sans Telugu', cursive; }
+:root[data-app-font='messy'] { --hand: 'Caveat', 'Ink Free', 'Segoe Script', 'Noto Sans Devanagari', 'Noto Sans Telugu', cursive; --app-font: 'Caveat', 'Ink Free', 'Segoe Script', 'Noto Sans Devanagari', 'Noto Sans Telugu', cursive; }
+:root[data-app-font='clean'] { --hand: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; --app-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; }
+:root[data-app-font='serif'] { --hand: Georgia, 'Noto Serif', 'Noto Sans Devanagari', 'Noto Sans Telugu', serif; --app-font: Georgia, 'Noto Serif', 'Noto Sans Devanagari', 'Noto Sans Telugu', serif; }
+:root[data-app-font='rounded'] { --hand: ui-rounded, Nunito, 'Trebuchet MS', 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; --app-font: ui-rounded, Nunito, 'Trebuchet MS', 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; }
+:root[data-app-font='mono'] { --hand: ui-monospace, 'Cascadia Mono', Consolas, 'Noto Sans Devanagari', 'Noto Sans Telugu', monospace; --app-font: ui-monospace, 'Cascadia Mono', Consolas, 'Noto Sans Devanagari', 'Noto Sans Telugu', monospace; }
+:root[data-app-font]:not([data-app-font='hand'], [data-app-font='neat'], [data-app-font='messy']) :is(body, main h1, main h2, button, input, select, textarea) { font-family: var(--app-font); }
+:root[data-app-font]:not([data-app-font='hand']) article:not(.f-serif, .f-mono, .f-round, .f-neat, .f-messy, .f-marker, .f-display, .f-hand) :is(h3, p, li) { font-family: var(--app-font); }
