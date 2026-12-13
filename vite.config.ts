@@ -14,7 +14,7 @@ export default defineConfig({
         // Indic font files are not precached; they are cached the first time Indic typing is turned on.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         // Rarely used heavy chunks (PDF export, QR scan) are cached on first use, not at install.
-        globIgnores: ['**/jspdf*.js', '**/html2canvas*.js', '**/index.es-*.js', '**/jsQR*.js'],
+        globIgnores: ['**/splash/**', '**/jspdf*.js', '**/html2canvas*.js', '**/index.es-*.js', '**/jsQR*.js'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
