@@ -1,4 +1,4 @@
-// Runs before first paint. The first launch of each day plays the slow splash; other launches use the quick one.
+// Runs before first paint. The first launch of each day plays the slow splash; other launches use the faster one.
 (function () {
   try {
     var day = new Date().toDateString();

@@ -31,7 +31,7 @@
   </head>
   <body>
     <style>
-      #splash { --s: 1; position: fixed; inset: 0; z-index: 200; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 14px; background: #fffbea radial-gradient(rgba(150, 110, 10, 0.2) 1.2px, transparent 1.3px) 0 0 / 18px 18px; color: #16335a; font: 900 30px/1 system-ui, sans-serif; letter-spacing: -0.02em; transition: opacity 0.25s; }
+      #splash { --s: 0.5; position: fixed; inset: 0; z-index: 200; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 14px; background: #fffbea radial-gradient(rgba(150, 110, 10, 0.2) 1.2px, transparent 1.3px) 0 0 / 18px 18px; color: #16335a; font: 900 30px/1 system-ui, sans-serif; letter-spacing: -0.02em; transition: opacity 0.25s; }
       #splash .logo { width: 96px; height: 96px; position: relative; z-index: 2; filter: drop-shadow(0 10px 14px rgba(120, 90, 10, 0.3)); animation: sp-logo calc(0.6s * var(--s)) calc(0.35s * var(--s)) cubic-bezier(.34, 1.56, .64, 1) both; }
       #splash .w { position: relative; z-index: 2; animation: sp-up calc(0.4s * var(--s)) calc(0.75s * var(--s)) ease both; }
       #splash .w b { color: #e0409c; display: inline-block; rotate: -6deg; animation: sp-wob calc(0.6s * var(--s)) calc(1s * var(--s)) ease both; }
