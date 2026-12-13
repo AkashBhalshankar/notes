@@ -50,7 +50,7 @@ Tip: back up now and then in Settings. Notes live on your device, so clearing th
 - Data is processed only on the device and is not sent to the developer.
 - Encryption in transit: not applicable (no data transmitted).
 - Users can request deletion: data is local; uninstalling or clearing app data deletes it.
-- Disclose in the form notes: voice typing uses the system speech service (Google), which may process audio. Mark it as not collected by the app.
+- Disclose in the form notes: voice typing uses the system speech service (Google), which may process audio. Mark it as not collected by the app. With Accurate voice on, a speech model is downloaded once from Hugging Face; audio stays on the device.
 
 ## Content rating and category
 - Category: Productivity. Tags: notes, to-do, journal.

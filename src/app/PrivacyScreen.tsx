@@ -29,7 +29,7 @@ export default function PrivacyScreen() {
       </ul>
 
       <h2 className={H}>Voice typing</h2>
-      <p className={P}>Voice typing uses your browser&apos;s built-in speech recognition. In Chrome and Android, your device may send the audio to Google&apos;s speech service to turn it into text. This is the one place audio can leave your device, it happens only while you use voice typing, and it is governed by Google&apos;s privacy policy. {APP_NAME} does not receive or store that audio.</p>
+      <p className={P}>Voice typing uses your browser&apos;s built-in speech recognition. In Chrome and Android, your device may send the audio to Google&apos;s speech service to turn it into text. This is the one place audio can leave your device, it happens only while you use voice typing, and it is governed by Google&apos;s privacy policy. {APP_NAME} does not receive or store that audio. If you turn on Accurate voice in Settings, the app instead downloads a speech model (about 80 MB, from Hugging Face) once, and then turns speech into text on your device, so no audio is sent anywhere. Only the model download leaves your device.</p>
 
       <h2 className={H}>Children</h2>
       <p className={P}>{APP_NAME} collects no information from anyone, including children.</p>

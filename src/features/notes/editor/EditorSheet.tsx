@@ -160,6 +160,9 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
   const [histModal, setHistModal] = useState(false);
   const [pinSetup, setPinSetup] = useState(false);
   const [voice, setVoice] = useState<null | 'text' | 'list'>(null);
+  const [live, setLive] = useState('');
+  const [voiceWorking, setVoiceWorking] = useState(false);
+  const typeQueue = useRef<Promise<void>>(Promise.resolve());
   const [voiceIntro, setVoiceIntro] = useState<null | 'text' | 'list'>(null);
   const session = useRef<Session | null>(null);
   const camRef = useRef<HTMLInputElement>(null);
@@ -444,7 +447,18 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
       if (add.length) { patch({ tags: [...have, ...add] }); haptic(8); showToast('Tagged ' + add.map((x) => '#' + x).join(' ')); }
       return;
     }
-    if (mode === 'text') { ed.chain().focus().insertContent(t + ' ').run(); return; }
+    if (mode === 'text') {
+      // Words appear one by one, like typing. With Reduce motion on, the phrase lands at once.
+      const words = useUI.getState().reduceMotion ? [t] : t.split(/\s+/);
+      typeQueue.current = typeQueue.current.then(async () => {
+        for (let i = 0; i < words.length; i++) {
+          if (ed.isDestroyed) return;
+          ed.chain().focus().insertContent(words[i] + ' ').run();
+          if (words.length > 1) await new Promise((r) => setTimeout(r, 55));
+        }
+      });
+      return;
+    }
     const items = splitSpoken(t).map((x) => ({ type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: x }] }] }));
     if (items.length) ed.chain().focus().insertContent(ed.isActive('taskList') ? items : { type: 'taskList', content: items }).run();
   };
@@ -452,10 +466,13 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
     haptic(20);
     const s = startSpeech({
       continuous: mode === 'text',
-      onText: (t) => insertSpoken(mode, t),
+      onText: (t) => { setLive(''); insertSpoken(mode, t); },
+      onInterim: setLive,
+      onStatus: (st) => setVoiceWorking(st === 'working'),
       onEnd: (err) => {
-        session.current = null; setVoice(null);
+        session.current = null; setVoice(null); setLive(''); setVoiceWorking(false);
         if (err === 'not-allowed' || err === 'service-not-allowed') showToast('Microphone access is blocked in your browser settings.');
+        else if (err === 'model') showToast('The voice model could not run. Turn off Accurate voice in Settings to use the browser service.');
         else if (err && err !== 'no-speech' && err !== 'aborted') showToast('Voice typing stopped. Check your connection.');
       },
     });
@@ -702,9 +719,10 @@ function Sheet({ initial, lock, onClose }: { initial: Note; lock?: LockState; on
         </button>
       )}
       {voice && (
-        <div className="fixed inset-x-0 bottom-28 z-[65] flex justify-center">
+        <div className="fixed inset-x-0 bottom-28 z-[65] flex flex-col items-center gap-2 px-6">
+          {live && <p aria-live="polite" className="max-w-full truncate rounded-xl bg-black/70 px-3 py-1.5 text-sm italic text-white">{live}</p>}
           <button onClick={() => session.current?.stop()} className="voice-pill flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm text-white shadow-md">
-            <span aria-hidden className="voice-wave"><i /><i /><i /><i /><i /></span> Listening… tap to stop
+            <span aria-hidden className="voice-wave"><i /><i /><i /><i /><i /></span> {voiceWorking ? 'Turning speech into text…' : 'Listening… tap to stop'}
           </button>
         </div>
       )}

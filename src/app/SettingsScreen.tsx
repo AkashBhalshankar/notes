@@ -20,6 +20,7 @@ import { loadPrefs, useUI, type AppFont, type Desk, type Look } from './store';
 import { APP_NAME, TAGLINE } from '../config';
 import { Trophies } from '../features/xp/Trophies';
 import { blip } from '../lib/sound';
+import { loadWhisper, whisperSupported } from '../features/media/whisper';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -63,6 +64,7 @@ export function SettingsScreen() {
   const cats = useLiveQuery(loadCategories, []) ?? DEFAULT_CATEGORIES;
   const setCat = (id: string, p: Partial<Category>) => void saveCategories(cats.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const [busy, setBusy] = useState(false);
+  const [voicePct, setVoicePct] = useState<number | null>(null);
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [pass, setPass] = useState('');
@@ -151,6 +153,15 @@ export function SettingsScreen() {
           <option value="lavender">Lavender</option><option value="peach">Peach</option><option value="midnight">Midnight</option></select></Row>
         <Row label="Your name" hint="Used in the greeting on the splash screen and in the daily brief"><input aria-label="Your name" value={ui.userName} maxLength={20} onChange={(e) => ui.setPref('userName', e.target.value)} placeholder="Optional" className={`${select} w-36`} /></Row>
         <Row label="Festival theme" hint="A greeting card on Today around Diwali, Holi, Christmas and other festivals. Moon-based dates can be a day off."><input type="checkbox" aria-label="Festival theme" checked={ui.festivalSkins} onChange={(e) => ui.setPref('festivalSkins', e.target.checked)} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
+        <Row label="Accurate voice typing" hint={voicePct !== null ? `Downloading the voice model… ${voicePct}%` : 'Finds your language by itself (Hindi, Telugu, English and mixed) and works offline. Downloads about 80 MB once. Slower than the browser service on older phones.'}><input type="checkbox" aria-label="Accurate voice typing" disabled={voicePct !== null} checked={ui.accurateVoice} onChange={async (e) => {
+          if (!e.target.checked) { ui.setPref('accurateVoice', false); return; }
+          if (!whisperSupported()) { ui.showToast('This browser cannot run the voice model.'); return; }
+          if (!(await askConfirm('Download the voice model (about 80 MB) from Hugging Face? It is saved on this phone. After that, speech is turned into text on the phone and the audio is never sent anywhere. Use Wi-Fi if you can.', { ok: 'Download' }))) return;
+          setVoicePct(0);
+          try { await loadWhisper(setVoicePct); ui.setPref('accurateVoice', true); ui.showToast('Accurate voice is on'); }
+          catch { ui.showToast('Download failed. Check your connection and try again.'); }
+          finally { setVoicePct(null); }
+        }} className="switch h-5 w-5 accent-[var(--accent)]" /></Row>
         <Row label="Daily brief" hint="A morning notification when you open the app: reminders, open tasks, birthdays"><input type="checkbox" aria-label="Daily brief" checked={ui.dailyBrief} onChange={async (e) => {
           const on = e.target.checked;
           if (on && typeof Notification !== 'undefined' && Notification.permission === 'default') await Notification.requestPermission();
