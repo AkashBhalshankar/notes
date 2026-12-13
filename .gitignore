@@ -9,3 +9,4 @@ android/build/
 .env*
 .claude/
 previews/
+store/old-design/
